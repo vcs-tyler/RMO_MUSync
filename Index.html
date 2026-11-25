@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --success-text: #15803d;
+      --pending-bg: #fee2e2;
+      --pending-border: #fca5a5;
+      --pending-text: #991b1b;
+      --partially-bg: #ffe4e6;
+      --partially-border: #fecdd3;
+      --partially-text: #be123c;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .header-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #0f2744;
+      margin: 0;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .progress-text {
+      font-weight: 700;
+      color: #334155;
+      font-size: 0.95rem;
+    }
+
+    .sync-toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 5px 12px;
+      border-radius: 12px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .sync-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Main Toolbar: Search & Action Controls */
+    .toolbar-main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px 10px 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+
+    .btn-toggle-filters {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-toggle-filters:hover, .btn-toggle-filters.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .badge-filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 10px;
+    }
+
+    .btn-reset-all {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 15px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-reset-all:hover {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #e11d48;
+    }
+
+    /* Expandable Advanced Filter Panel */
+    .filter-panel {
+      display: none;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .filter-panel.open {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .filter-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      color: #1e293b;
+      background: #f8fafc;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .filter-select:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    /* TGT Checkbox Section */
+    .tgt-section {
+      border-top: 1px dashed var(--border);
+      padding-top: 14px;
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tgt-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tgt-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tgt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .tgt-pill.active {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .tgt-pill input {
+      display: none;
+    }
+
+    .filter-actions-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-clear-filters {
+      padding: 6px 14px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .btn-clear-filters:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* Status Filter Tabs */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .filter-tab {
+      padding: 7px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .filter-tab:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .filter-tab.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Property Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
+    }
+
+    .card.completed {
+      opacity: 0.75;
+      background: #fcfdfe;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .prop-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.3px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-status {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .badge-status.partially-completed {
+      background-color: var(--partially-bg);
+      color: var(--partially-text);
+      border: 1px solid var(--partially-border);
+    }
+
+    .badge-status.completed {
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .badge-status.to-be-updated {
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .badge-status.unsaved {
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .badge-date {
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+
+    /* "To Be Updated" section with red/green chips */
+    .not-updated-section {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .not-updated-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .not-updated-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .not-updated-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-action-small {
+      background: none;
+      border: none;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #2563eb;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-action-small:hover {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .btn-save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 13px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #94a3b8;
+      cursor: default;
+      transition: all 0.2s ease;
+    }
+
+    .btn-save-pill.unsaved {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-save-pill.unsaved:hover {
+      background: #1d4ed8;
+    }
+
+    .pills-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Red / Green Chips */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    /* Starts in Red when in "To Be Updated" */
+    .pill.pending {
+      background: var(--pending-bg);
+      border: 1px solid var(--pending-border);
+      color: var(--pending-text);
+      font-weight: 600;
+    }
+
+    .pill.pending:hover {
+      border-color: #ef4444;
+      background: #fecaca;
+    }
+
+    /* Turns Green when checked off as Updated */
+    .pill.completed {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .pill.completed:hover {
+      border-color: #4ade80;
+      background: #bbf7d0;
+    }
+
+    .pill input {
+      display: none;
+    }
+
+    /* 3-Column Info Cards Grid */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-item {
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border-left: 4px solid #2563eb;
+    }
+
+    .info-label {
+      font-weight: 700;
+      color: #64748b;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .info-val {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: #1e293b;
+      word-break: break-word;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .status-text {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .btn-complete {
+      padding: 9px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      background-color: var(--primary);
+      color: #ffffff;
+      transition: background-color 0.2s;
+    }
+
+    .btn-complete:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-complete:disabled {
+      background-color: #cbd5e1;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .btn-complete.done {
+      background-color: var(--success);
+    }
+
+    .btn-complete.done:hover {
+      background-color: #15803d;
+    }
+
+    /* Reset Confirmation Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 440px;
+      width: 90%;
+      padding: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 10px 0;
+    }
+
+    .modal-body {
+      font-size: 0.9rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-modal-cancel {
+      padding: 8px 16px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .btn-modal-confirm {
+      padding: 8px 18px;
+      background: #e11d48;
+      border: 1px solid #be123c;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .btn-modal-confirm:hover {
+      background: #be123c;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 class="header-title">RM Mgmt Updates</h1>
+      <div class="header-right">
+        <span id="sync-toast" class="sync-toast">✓ Saved to Summary Sheet</span>
+        <div id="progress" class="progress-text">Loading checklist...</div>
+      </div>
+    </div>
+
+    <!-- Main Toolbar -->
+    <div class="toolbar-main">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input 
+          type="text" 
+          id="search-input" 
+          class="search-input" 
+          placeholder="Search anything (Property, Utility, Zones, BTUs, PRD)..." 
+          oninput="onSearchOrFilterChange()"
+        >
+      </div>
+      <button id="btn-toggle-filters" class="btn-toggle-filters" onclick="toggleFilterPanel()">
+        <span>⚡ Filters</span>
+        <span id="badge-filter-count" class="badge-filter-count" style="display:none;">0</span>
+        <span id="filter-chevron">▾</span>
+      </button>
+      <button class="btn-reset-all" onclick="openResetModal()">
+        <span>↺ Reset All Managements</span>
+      </button>
+    </div>
+
+    <!-- Advanced Filter Panel (Collapsible) -->
+    <div id="filter-panel" class="filter-panel">
+      <div class="filter-grid">
+        <!-- Electric Company -->
+        <div class="filter-group">
+          <label class="filter-label">Electric Company</label>
+          <select id="filter-ele" class="filter-select" onchange="onCompanyFilterChange('ele')">
+            <option value="">All Electric Companies</option>
+          </select>
+        </div>
+
+        <!-- CCAs -->
+        <div class="filter-group">
+          <label class="filter-label">CCA'S</label>
+          <select id="filter-cca" class="filter-select" onchange="onSearchOrFilterChange()">
+            <option value="">All CCA's</option>
+          </select>
+        </div>
+
+        <!-- Gas Company -->
+        <div class="filter-group">
+          <label class="filter-label">Gas Company</label>
+          <select id="filter-gas" class="filter-select" onchange="onCompanyFilterChange('gas')">
+            <option value="">All Gas Companies</option>
+          </select>
+        </div>
+
+        <!-- Electric Zones (Dependent on Electric Company) -->
+        <div class="filter-group">
+          <label class="filter-label">Electric Zones</label>
+          <select id="filter-ele-zone" class="filter-select" onchange="onSearchOrFilterChange()">
+            <option value="">All Electric Zones</option>
+          </select>
+        </div>
+
+        <!-- Gas Zones (Dependent on Gas Company) -->
+        <div class="filter-group">
+          <label class="filter-label">Gas Zones</label>
+          <select id="filter-gas-zone" class="filter-select" onchange="onSearchOrFilterChange()">
+            <option value="">All Gas Zones</option>
+          </select>
+        </div>
+
+        <!-- Gas BTUs (Dependent on Gas Company) -->
+        <div class="filter-group">
+          <label class="filter-label">Gas BTUs</label>
+          <select id="filter-gas-btu" class="filter-select" onchange="onSearchOrFilterChange()">
+            <option value="">All Gas BTUs</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TGT (Earliest Prd By Date Checkboxes) -->
+      <div class="tgt-section">
+        <span class="tgt-label">TGT (Earliest Prd):</span>
+        <div id="tgt-pills" class="tgt-pills"></div>
+      </div>
+
+      <div class="filter-actions-bar">
+        <button class="btn-clear-filters" onclick="clearAllFilters()">Clear All Filters</button>
+      </div>
+    </div>
+
+    <!-- Status Tabs -->
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-filter="all" onclick="setStatusTab('all', this)">All</button>
+      <button class="filter-tab" data-filter="partially" onclick="setStatusTab('partially', this)">Partially Completed</button>
+      <button class="filter-tab" data-filter="pending" onclick="setStatusTab('pending', this)">To Be Updated</button>
+      <button class="filter-tab" data-filter="completed" onclick="setStatusTab('completed', this)">Completed</button>
+    </div>
+
+    <div id="card-list"></div>
+  </div>
+
+  <!-- Reset All Confirmation Modal -->
+  <div id="reset-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3 class="modal-title">Reset All Managements?</h3>
+      <div class="modal-body">
+        This will reset all properties in the <strong>Summary Sheet</strong> back to their initial state. All utilities will move back to <strong>To Be Updated</strong>, and Status will be cleared.
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" onclick="closeResetModal()">Cancel</button>
+        <button class="btn-modal-confirm" onclick="confirmResetAll()">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appData = [];
+    let currentStatusTab = 'all';
+    let searchQuery = '';
+    let selectedTgtDates = new Set();
+    let toastTimeout = null;
+
+    function loadData() {
+      google.script.run
+        .withSuccessHandler(onDataLoaded)
+        .withFailureHandler(function(err) {
+          document.getElementById('progress').innerText = 'Error: ' + err.message;
+        })
+        .getSheetData();
+    }
+
+    function parsePrdDate(val) {
+      if (val === null || val === undefined) return 9999;
+      const s = String(val).trim();
+      if (!s) return 9999;
+      const directNum = parseFloat(s);
+      if (!isNaN(directNum)) return directNum;
+      const match = s.match(/\d+(\.\d+)?/);
+      if (match) return parseFloat(match[0]);
+      return 9999;
+    }
+
+    function sortProperties(list) {
+      return list.sort((a, b) => {
+        const dateA = parsePrdDate(a.earliestPrdDate);
+        const dateB = parsePrdDate(b.earliestPrdDate);
+        if (dateA !== dateB) return dateA - dateB;
+        return naturalSort(a.propertyMgmt, b.propertyMgmt);
+      });
+    }
+
+    function onDataLoaded(rows) {
+      const mapped = rows.map((r) => ({
+        ...r,
+        electricZones: sortCompanyDelimitedString(r.electricZones),
+        gasZones: sortCompanyDelimitedString(r.gasZones),
+        gasBtus: sortCompanyDelimitedString(r.gasBtus),
+        // Saved snapshots to track unsaved edits
+        savedUpdated: [...(r.updated || [])],
+        savedToBeUpdated: [...(r.toBeUpdated || [])],
+        isSaving: false
+      }));
+
+      appData = sortProperties(mapped);
+
+      populateDropdownOptions();
+      renderCards();
+    }
+
+    function naturalSort(a, b) {
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function sortCompanyDelimitedString(str) {
+      if (!str) return '';
+      const rawStr = String(str).trim();
+      if (!rawStr) return '';
+
+      let delimiter = ' and ';
+      if (/\s+and\s+/i.test(rawStr)) {
+        delimiter = ' and ';
+      } else if (/;\s*/.test(rawStr)) {
+        delimiter = '; ';
+      } else if (/\n+/.test(rawStr)) {
+        delimiter = '\n';
+      }
+
+      const segments = rawStr.split(/\s+and\s+|;\s*|\n+/i);
+      const formattedSegments = [];
+
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i].trim();
+        if (!seg) continue;
+
+        const colonIdx = seg.indexOf(':');
+        if (colonIdx !== -1) {
+          const prefix = seg.substring(0, colonIdx).trim() + ':';
+          const valsStr = seg.substring(colonIdx + 1).trim();
+          const vals = valsStr.split(',').map(s => s.trim()).filter(Boolean);
+          vals.sort(naturalSort);
+          formattedSegments.push(prefix + (vals.length > 0 ? ' ' + vals.join(', ') : ''));
+        } else {
+          const vals = seg.split(',').map(s => s.trim()).filter(Boolean);
+          vals.sort(naturalSort);
+          formattedSegments.push(vals.join(', '));
+        }
+      }
+
+      return formattedSegments.join(delimiter);
+    }
+
+    function arraysEqual(a, b) {
+      if (!a && !b) return true;
+      if (!a || !b) return false;
+      if (a.length !== b.length) return false;
+      const sortedA = [...a].sort();
+      const sortedB = [...b].sort();
+      return sortedA.every((val, idx) => val === sortedB[idx]);
+    }
+
+    function showSyncToast(message) {
+      const toast = document.getElementById('sync-toast');
+      toast.innerText = message || '✓ Saved to Summary Sheet';
+      toast.classList.add('visible');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2500);
+    }
+
+    /* Helper: parses "COMPANY: val, val and COMP2: val" into structured mapping */
+    function parseEntityMapping(str) {
+      const map = { _all: [] };
+      if (!str) return map;
+
+      const segments = String(str).split(/\s+and\s+|;\s*|\n+/i);
+      segments.forEach((seg) => {
+        const colonIdx = seg.indexOf(':');
+        if (colonIdx !== -1) {
+          const comp = seg.substring(0, colonIdx).trim().toUpperCase();
+          const vals = seg.substring(colonIdx + 1).split(',').map(s => s.trim()).filter(Boolean);
+          if (!map[comp]) map[comp] = [];
+          vals.forEach((v) => {
+            if (!map[comp].includes(v)) map[comp].push(v);
+            if (!map._all.includes(v)) map._all.push(v);
+          });
+        } else {
+          const vals = seg.split(',').map(s => s.trim()).filter(Boolean);
+          vals.forEach((v) => {
+            if (!map._all.includes(v)) map._all.push(v);
+          });
+        }
+      });
+      return map;
+    }
+
+    /* Populate the dropdowns dynamically from the entire dataset */
+    function populateDropdownOptions() {
+      const eleSet = new Set();
+      const ccaSet = new Set();
+      const gasSet = new Set();
+      const tgtSet = new Set();
+
+      appData.forEach((item) => {
+        parseList(item.eleCompanies).forEach(c => eleSet.add(c));
+        parseList(item.ccas).forEach(c => ccaSet.add(c));
+        parseList(item.gas).forEach(c => gasSet.add(c));
+        if (item.earliestPrdDate) tgtSet.add(String(item.earliestPrdDate).trim());
+      });
+
+      fillSelect('filter-ele', Array.from(eleSet).sort(naturalSort), 'All Electric Companies');
+      fillSelect('filter-cca', Array.from(ccaSet).sort(naturalSort), 'All CCA\'s');
+      fillSelect('filter-gas', Array.from(gasSet).sort(naturalSort), 'All Gas Companies');
+
+      updateZoneAndBtuDropdowns();
+
+      // Populate TGT checkboxes
+      const tgtContainer = document.getElementById('tgt-pills');
+      tgtContainer.innerHTML = '';
+      Array.from(tgtSet).sort((a, b) => Number(a) - Number(b)).forEach((dateVal) => {
+        const isChecked = selectedTgtDates.has(dateVal);
+        const pill = document.createElement('label');
+        pill.className = `tgt-pill ${isChecked ? 'active' : ''}`;
+        pill.innerHTML = `
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleTgt('${dateVal}', this.checked)">
+          ${isChecked ? '☑' : '☐'} ${dateVal}
+        `;
+        tgtContainer.appendChild(pill);
+      });
+    }
+
+    function fillSelect(elId, items, defaultLabel) {
+      const select = document.getElementById(elId);
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">${defaultLabel}</option>`;
+      items.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.innerText = item;
+        if (item === currentVal) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    /* Dynamically filter Electric Zones, Gas Zones, and BTUs based on selected companies */
+    function updateZoneAndBtuDropdowns() {
+      const selectedEleComp = document.getElementById('filter-ele').value.trim().toUpperCase();
+      const selectedGasComp = document.getElementById('filter-gas').value.trim().toUpperCase();
+
+      const eleZoneSet = new Set();
+      const gasZoneSet = new Set();
+      const gasBtuSet = new Set();
+
+      appData.forEach((item) => {
+        const eleMap = parseEntityMapping(item.electricZones);
+        if (selectedEleComp) {
+          // Match specific company
+          Object.keys(eleMap).forEach((compKey) => {
+            if (compKey.includes(selectedEleComp) || selectedEleComp.includes(compKey)) {
+              eleMap[compKey].forEach(z => eleZoneSet.add(z));
+            }
+          });
+        } else {
+          eleMap._all.forEach(z => eleZoneSet.add(z));
+        }
+
+        const gasZoneMap = parseEntityMapping(item.gasZones);
+        const gasBtuMap = parseEntityMapping(item.gasBtus);
+
+        if (selectedGasComp) {
+          Object.keys(gasZoneMap).forEach((compKey) => {
+            if (compKey.includes(selectedGasComp) || selectedGasComp.includes(compKey)) {
+              gasZoneMap[compKey].forEach(z => gasZoneSet.add(z));
+            }
+          });
+          Object.keys(gasBtuMap).forEach((compKey) => {
+            if (compKey.includes(selectedGasComp) || selectedGasComp.includes(compKey)) {
+              gasBtuMap[compKey].forEach(b => gasBtuSet.add(b));
+            }
+          });
+        } else {
+          gasZoneMap._all.forEach(z => gasZoneSet.add(z));
+          gasBtuMap._all.forEach(b => gasBtuSet.add(b));
+        }
+      });
+
+      fillSelect('filter-ele-zone', Array.from(eleZoneSet).sort(naturalSort), 'All Electric Zones');
+      fillSelect('filter-gas-zone', Array.from(gasZoneSet).sort(naturalSort), 'All Gas Zones');
+      fillSelect('filter-gas-btu', Array.from(gasBtuSet).sort(naturalSort), 'All Gas BTUs');
+    }
+
+    function onCompanyFilterChange(type) {
+      updateZoneAndBtuDropdowns();
+      onSearchOrFilterChange();
+    }
+
+    function toggleFilterPanel() {
+      const panel = document.getElementById('filter-panel');
+      const btn = document.getElementById('btn-toggle-filters');
+      const chevron = document.getElementById('filter-chevron');
+      const isOpen = panel.classList.toggle('open');
+      btn.classList.toggle('active', isOpen);
+      chevron.innerText = isOpen ? '▴' : '▾';
+    }
+
+    function toggleTgt(dateVal, isChecked) {
+      if (isChecked) selectedTgtDates.add(dateVal);
+      else selectedTgtDates.delete(dateVal);
+
+      populateDropdownOptions();
+      onSearchOrFilterChange();
+    }
+
+    function clearAllFilters() {
+      document.getElementById('search-input').value = '';
+      searchQuery = '';
+      document.getElementById('filter-ele').value = '';
+      document.getElementById('filter-cca').value = '';
+      document.getElementById('filter-gas').value = '';
+      selectedTgtDates.clear();
+
+      updateZoneAndBtuDropdowns();
+      populateDropdownOptions();
+      onSearchOrFilterChange();
+    }
+
+    function setStatusTab(tabKey, btnEl) {
+      currentStatusTab = tabKey;
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      renderCards();
+    }
+
+    function onSearchOrFilterChange() {
+      searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+      updateFilterBadgeCount();
+      renderCards();
+    }
+
+    function updateFilterBadgeCount() {
+      let count = 0;
+      if (document.getElementById('filter-ele').value) count++;
+      if (document.getElementById('filter-cca').value) count++;
+      if (document.getElementById('filter-gas').value) count++;
+      if (document.getElementById('filter-ele-zone').value) count++;
+      if (document.getElementById('filter-gas-zone').value) count++;
+      if (document.getElementById('filter-gas-btu').value) count++;
+      if (selectedTgtDates.size > 0) count += selectedTgtDates.size;
+
+      const badge = document.getElementById('badge-filter-count');
+      if (count > 0) {
+        badge.innerText = count;
+        badge.style.display = 'inline-flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function renderCards() {
+      const list = document.getElementById('card-list');
+      list.innerHTML = '';
+
+      let completedCount = 0;
+      let partiallyCount = 0;
+      let pendingCount = 0;
+
+      const filterEle = document.getElementById('filter-ele').value.toLowerCase();
+      const filterCca = document.getElementById('filter-cca').value.toLowerCase();
+      const filterGas = document.getElementById('filter-gas').value.toLowerCase();
+      const filterEleZone = document.getElementById('filter-ele-zone').value.toLowerCase();
+      const filterGasZone = document.getElementById('filter-gas-zone').value.toLowerCase();
+      const filterGasBtu = document.getElementById('filter-gas-btu').value.toLowerCase();
+
+      const filteredData = appData.filter((item) => {
+        const totalOptions = item.allOptions.length;
+        const savedUpdatedCount = (item.savedUpdated || []).length;
+        const savedStatusLower = (item.status || '').toLowerCase();
+
+        // Categorize tabs based on the SAVED state from the Summary Sheet
+        const isSavedCompleted = savedStatusLower === 'completed' || (totalOptions > 0 && savedUpdatedCount === totalOptions);
+        const isSavedPartially = !isSavedCompleted && (savedUpdatedCount > 0 || savedStatusLower.includes('partially'));
+        const isSavedPending = !isSavedCompleted && !isSavedPartially;
+
+        if (isSavedCompleted) completedCount++;
+        else if (isSavedPartially) partiallyCount++;
+        else pendingCount++;
+
+        // Status tab filtering (properties remain in their section while editing until saved)
+        if (currentStatusTab === 'completed' && !isSavedCompleted) return false;
+        if (currentStatusTab === 'partially' && !isSavedPartially) return false;
+        if (currentStatusTab === 'pending' && !isSavedPending) return false;
+
+        // TGT Checkboxes filtering
+        if (selectedTgtDates.size > 0 && !selectedTgtDates.has(String(item.earliestPrdDate).trim())) {
+          return false;
+        }
+
+        // Dropdown filters
+        if (filterEle && !item.eleCompanies.toLowerCase().includes(filterEle)) return false;
+        if (filterCca && !item.ccas.toLowerCase().includes(filterCca)) return false;
+        if (filterGas && !item.gas.toLowerCase().includes(filterGas)) return false;
+        if (filterEleZone && !item.electricZones.toLowerCase().includes(filterEleZone)) return false;
+        if (filterGasZone && !item.gasZones.toLowerCase().includes(filterGasZone)) return false;
+        if (filterGasBtu && !item.gasBtus.toLowerCase().includes(filterGasBtu)) return false;
+
+        // Full global search (Requirement 5)
+        if (searchQuery) {
+          const searchableBlob = [
+            item.propertyMgmt,
+            item.earliestPrdDate,
+            item.status,
+            item.eleCompanies,
+            item.ccas,
+            item.electricZones,
+            item.gas,
+            item.gasZones,
+            item.gasBtus,
+            item.allOptions.join(' '),
+            item.updated.join(' '),
+            item.toBeUpdated.join(' ')
+          ].join(' ').toLowerCase();
+
+          if (!searchableBlob.includes(searchQuery)) return false;
+        }
+
+        return true;
+      });
+
+      // Update counters
+      document.getElementById('progress').innerText = `${completedCount} / ${appData.length} Completed`;
+      updateTabCounter('all', appData.length);
+      updateTabCounter('partially', partiallyCount);
+      updateTabCounter('pending', pendingCount);
+      updateTabCounter('completed', completedCount);
+
+      if (filteredData.length === 0) {
+        list.innerHTML = `<div style="text-align:center; padding:40px; color:#94a3b8; font-weight:600;">No properties match the current search or filters.</div>`;
+        return;
+      }
+
+      filteredData.forEach((item) => {
+        const hasUnsaved = !arraysEqual(item.savedUpdated, item.updated) || !arraysEqual(item.savedToBeUpdated, item.toBeUpdated);
+        const totalOpts = item.allOptions.length;
+        const updatedNum = item.updated.length;
+        const toBeUpdatedNum = item.toBeUpdated.length;
+        const isCardCompleted = item.isCompleted || (totalOpts > 0 && updatedNum === totalOpts);
+        const isCardPartially = !isCardCompleted && updatedNum > 0;
+
+        const card = document.createElement('div');
+        card.className = `card ${isCardCompleted ? 'completed' : ''}`;
+
+        // Render chips: RED if pending in "toBeUpdated", GREEN if completed in "updated"
+        let pillsHtml = '';
+        if (item.allOptions && item.allOptions.length > 0) {
+          pillsHtml = item.allOptions.map((opt) => {
+            const isDone = item.updated.includes(opt);
+            const safeOpt = escapeHtml(opt);
+            return `
+              <label class="pill ${isDone ? 'completed' : 'pending'}">
+                <input type="checkbox" ${isDone ? 'checked' : ''} onchange="togglePill('${escapeJs(item.propertyMgmt)}', '${encodeURIComponent(opt)}', this.checked)">
+                ${isDone ? '☑' : '☐'} ${safeOpt}
+              </label>
+            `;
+          }).join('');
+        } else {
+          pillsHtml = `<span style="font-size:0.85rem; color:#94a3b8;">No utility companies listed for this property.</span>`;
+        }
+
+        // Header Status Badge
+        let statusBadgeHtml = '';
+        if (hasUnsaved) {
+          statusBadgeHtml = `<span class="badge-status unsaved">● Unsaved Changes</span>`;
+        } else if (isCardCompleted) {
+          statusBadgeHtml = `<span class="badge-status completed">✓ Completed</span>`;
+        } else if (isCardPartially) {
+          statusBadgeHtml = `<span class="badge-status partially-completed">Partially Completed</span>`;
+        } else {
+          statusBadgeHtml = `<span class="badge-status to-be-updated">To Be Updated</span>`;
+        }
+
+        // Save Button Label
+        let saveButtonText = '✓ Saved';
+        if (item.isSaving) {
+          saveButtonText = '⏳ Saving...';
+        } else if (hasUnsaved) {
+          saveButtonText = '💾 Save Selection';
+        }
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="prop-title">${escapeHtml(item.propertyMgmt)}</span>
+            <div class="header-badges">
+              ${statusBadgeHtml}
+              <span class="badge-date">Earliest Prd: ${escapeHtml(String(item.earliestPrdDate))}</span>
+            </div>
+          </div>
+
+          <!-- "To Be Updated" Section with Red -> Green Chips (Requirements 1 & 2) -->
+          <div class="not-updated-section">
+            <div class="not-updated-header">
+              <span class="not-updated-label">TO BE UPDATED (SELECT ANY COMPLETED ITEMS):</span>
+              <div class="not-updated-actions">
+                ${totalOpts > 0 ? `
+                  <button type="button" class="btn-action-small" onclick="completeAllPills('${escapeJs(item.propertyMgmt)}')">Complete All</button>
+                  <button type="button" class="btn-action-small" style="color:#64748b;" onclick="resetCardPills('${escapeJs(item.propertyMgmt)}')">↺ Reset</button>
+                ` : ''}
+                <button 
+                  type="button" 
+                  class="btn-save-pill ${hasUnsaved ? 'unsaved' : ''} ${item.isSaving ? 'saving' : ''}" 
+                  ${hasUnsaved && !item.isSaving ? '' : 'disabled'}
+                  onclick="saveCardPills('${escapeJs(item.propertyMgmt)}')"
+                >
+                  ${saveButtonText}
+                </button>
+              </div>
+            </div>
+            <div class="pills-container">${pillsHtml}</div>
+          </div>
+
+          <!-- 3-Column Info Cards Grid -->
+          <div class="info-grid">
+            ${item.eleCompanies ? `<div class="info-item"><span class="info-label">ELE COMPANIES</span><div class="info-val">${escapeHtml(item.eleCompanies)}</div></div>` : ''}
+            ${item.ccas ? `<div class="info-item"><span class="info-label">CCA'S</span><div class="info-val">${escapeHtml(item.ccas)}</div></div>` : ''}
+            ${item.electricZones ? `<div class="info-item"><span class="info-label">ELECTRIC ZONES</span><div class="info-val">${escapeHtml(item.electricZones)}</div></div>` : ''}
+            ${item.gas ? `<div class="info-item"><span class="info-label">GAS COMPANIES</span><div class="info-val">${escapeHtml(item.gas)}</div></div>` : ''}
+            ${item.gasZones ? `<div class="info-item"><span class="info-label">GAS ZONES</span><div class="info-val">${escapeHtml(item.gasZones)}</div></div>` : ''}
+            ${item.gasBtus ? `<div class="info-item"><span class="info-label">GAS BTUS</span><div class="info-val">${escapeHtml(item.gasBtus)}</div></div>` : ''}
+          </div>
+
+          <!-- Status Bar -->
+          <div class="status-bar">
+            <div class="status-text">
+              ${hasUnsaved
+                ? `<span style="color:#b45309;">⚠️ Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
+                : (isCardCompleted 
+                    ? `<span style="color:var(--success);">✓ Completed in Summary Sheet</span>` 
+                    : (isCardPartially
+                        ? `<span style="color:#be123c;">● Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
+                        : `<span style="color:var(--muted);">To be updated (0 of ${totalOpts} completed)</span>`))}
+            </div>
+            <button 
+              type="button"
+              class="btn-complete ${isCardCompleted ? 'done' : ''}" 
+              onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', ${!isCardCompleted})"
+            >
+              ${isCardCompleted ? '✓ Completed' : 'Mark as Complete'}
+            </button>
+          </div>
+        `;
+
+        list.appendChild(card);
+      });
+    }
+
+    function updateTabCounter(filterKey, count) {
+      const tab = document.querySelector(`.filter-tab[data-filter="${filterKey}"]`);
+      if (!tab) return;
+      const baseLabel = filterKey === 'all' ? 'All' :
+                        filterKey === 'partially' ? 'Partially Completed' :
+                        filterKey === 'pending' ? 'To Be Updated' : 'Completed';
+      tab.innerText = `${baseLabel} (${count})`;
+    }
+
+    /* Toggling a pill: moves between toBeUpdated and updated (Requirement 3) */
+    function togglePill(propertyName, encodedOption, isChecked) {
+      const option = decodeURIComponent(encodedOption);
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      if (!item.updated) item.updated = [];
+      if (!item.toBeUpdated) item.toBeUpdated = [];
+
+      if (isChecked) {
+        // Move to Updated
+        if (!item.updated.includes(option)) item.updated.push(option);
+        item.toBeUpdated = item.toBeUpdated.filter(o => o !== option);
+      } else {
+        // Move back to To Be Updated
+        if (!item.toBeUpdated.includes(option)) item.toBeUpdated.push(option);
+        item.updated = item.updated.filter(o => o !== option);
+      }
+
+      item.isCompleted = (item.toBeUpdated.length === 0 && item.updated.length > 0);
+      renderCards();
+    }
+
+    /* Complete All button (Requirement 4): marks all chips completed */
+    function completeAllPills(propertyName) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      item.updated = [...item.allOptions];
+      item.toBeUpdated = [];
+      item.isCompleted = true;
+      renderCards();
+    }
+
+    /* Reset card chips back to all uncompleted */
+    function resetCardPills(propertyName) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      item.updated = [];
+      item.toBeUpdated = [...item.allOptions];
+      item.isCompleted = false;
+      renderCards();
+    }
+
+    /* Manual Save Selection (writes Updated & To Be Updated to Summary Sheet) */
+    function saveCardPills(propertyName) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item || item.isSaving) return;
+
+      item.isSaving = true;
+      renderCards();
+
+      const isComp = (item.toBeUpdated.length === 0 && item.updated.length > 0);
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          item.isSaving = false;
+          item.savedUpdated = [...item.updated];
+          item.savedToBeUpdated = [...item.toBeUpdated];
+          item.status = res.status;
+          item.isCompleted = res.isCompleted;
+          renderCards();
+          showSyncToast('✓ Saved updates to Summary Sheet');
+        })
+        .withFailureHandler(function(err) {
+          item.isSaving = false;
+          renderCards();
+          alert('Failed to save: ' + err.message);
+        })
+        .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, isComp);
+    }
+
+    /* Mark as Complete (Auto-Saves to Summary Sheet) */
+    function toggleComplete(propertyName, newStatus) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      item.isSaving = true;
+      if (newStatus) {
+        item.updated = [...item.allOptions];
+        item.toBeUpdated = [];
+        item.isCompleted = true;
+      } else {
+        item.updated = [];
+        item.toBeUpdated = [...item.allOptions];
+        item.isCompleted = false;
+      }
+
+      renderCards();
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          item.isSaving = false;
+          item.savedUpdated = [...item.updated];
+          item.savedToBeUpdated = [...item.toBeUpdated];
+          item.status = res.status;
+          item.isCompleted = res.isCompleted;
+          renderCards();
+          showSyncToast(newStatus ? '✓ Completed in Summary Sheet' : '✓ Status updated in Summary Sheet');
+        })
+        .withFailureHandler(function(err) {
+          item.isSaving = false;
+          renderCards();
+          alert('Failed to update status: ' + err.message);
+        })
+        .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, newStatus);
+    }
+
+    /* Reset All Managements Modal (Requirement 7) */
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.remove('open');
+    }
+
+    function confirmResetAll() {
+      closeResetModal();
+      document.getElementById('progress').innerText = 'Resetting all managements...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          showSyncToast('✓ All properties reset to default state');
+          loadData();
+        })
+        .withFailureHandler(function(err) {
+          alert('Failed to reset: ' + err.message);
+          loadData();
+        })
+        .resetAllManagements();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"');
+    }
+
+    function parseList(str) {
+      if (!str) return [];
+      return String(str).split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    window.onload = loadData;
+  </script>
+</body>
+</html>
