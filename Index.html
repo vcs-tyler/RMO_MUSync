@@ -51,11 +51,29 @@
       border-bottom: 2px solid var(--border);
     }
 
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .header-logo {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 4px rgba(15, 39, 68, 0.14));
+    }
+
     .header-title {
       font-size: 1.55rem;
       font-weight: 800;
       color: #0f2744;
       margin: 0;
+      letter-spacing: -0.015em;
     }
 
     .header-right {
@@ -721,7 +739,24 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1 class="header-title">RM Mgmt Updates</h1>
+      <div class="header-brand">
+        <div class="header-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rmoMusyncBg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0f2744"/>
+                <stop offset="100%" stop-color="#1d4ed8"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#rmoMusyncBg)"/>
+            <path d="M7.5 27.5V13L13.5 20.5L19.5 13" stroke="#ffffff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.5 13V22.8C19.5 26.2 21.8 28.3 24.75 28.3C27.7 28.3 30 26.2 30 22.8V18" stroke="#93c5fd" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M30 18V12.2" stroke="#4ade80" stroke-width="3.1" stroke-linecap="round"/>
+            <path d="M26.8 15.2L30 11.5L33.2 15.2" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="header-title">RMO MUSync</h1>
+      </div>
       <div class="header-right">
         <span id="sync-toast" class="sync-toast">✓ Saved to Summary Sheet</span>
         <div id="progress" class="progress-text">Loading checklist...</div>
