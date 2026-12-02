@@ -230,13 +230,15 @@ function parsePrdDate(val) {
 }
 
 /**
- * Formats a per-company map of zones/BTUs into:
+ * Formats a per-company map of zones/BTUs/CCAs into:
  * "COMPANY 1: val1, val2 and COMPANY 2: val3" with values sorted naturally.
+ * Pass sortCompanies=true to also sort company prefixes alphabetically.
  */
-function formatCompanyAttributeMap(companyOrder, itemsByCompany) {
+function formatCompanyAttributeMap(companyOrder, itemsByCompany, sortCompanies) {
+  var companies = sortCompanies ? companyOrder.slice().sort(naturalSort) : companyOrder;
   var segments = [];
-  for (var i = 0; i < companyOrder.length; i++) {
-    var company = companyOrder[i];
+  for (var i = 0; i < companies.length; i++) {
+    var company = companies[i];
     var items = itemsByCompany[company];
     if (!items || items.length === 0) continue;
 
@@ -334,6 +336,9 @@ function aggregateUtilData(ss) {
         minTrgtStr: '',
         eleCompanies: [],
         ccas: [],
+        ccaOrder: [],
+        ccasByEleCo: {},
+        unpairedCcas: [],
         gasCompanies: [],
         eleZoneOrder: [],
         eleZonesByCo: {},
@@ -369,6 +374,12 @@ function aggregateUtilData(ss) {
     collectUniqueValues(ccaInfo, rec.ccas);
     collectUniqueValues(gasCo, rec.gasCompanies);
 
+    if (isValidUtilValue(eleCo)) {
+      collectCompanyAttributes(eleCo, ccaInfo, rec.ccaOrder, rec.ccasByEleCo);
+    } else {
+      collectUniqueValues(ccaInfo, rec.unpairedCcas);
+    }
+
     collectCompanyAttributes(eleCo, eleZone, rec.eleZoneOrder, rec.eleZonesByCo);
     collectCompanyAttributes(gasCo, gasZone, rec.gasZoneOrder, rec.gasZonesByCo);
     collectCompanyAttributes(gasCo, gasBtu, rec.gasBtuOrder, rec.gasBtusByCo);
@@ -376,22 +387,32 @@ function aggregateUtilData(ss) {
 
   var aggregated = acctOrder.map(function(key) {
     var rec = acctMap[key];
+    var sortedEle = rec.eleCompanies.slice().sort(naturalSort);
+    var sortedCca = rec.ccas.slice().sort(naturalSort);
+    var sortedGas = rec.gasCompanies.slice().sort(naturalSort);
+
     var allOptions = [];
-    [].concat(rec.eleCompanies, rec.ccas, rec.gasCompanies).forEach(function(opt) {
+    [].concat(sortedEle, sortedCca, sortedGas).forEach(function(opt) {
       if (allOptions.indexOf(opt) === -1) allOptions.push(opt);
     });
+
+    var formattedCcas = formatCompanyAttributeMap(rec.ccaOrder, rec.ccasByEleCo, true);
+    if (rec.unpairedCcas.length > 0) {
+      var unpairedStr = rec.unpairedCcas.slice().sort(naturalSort).join(', ');
+      formattedCcas = formattedCcas ? (formattedCcas + ' and ' + unpairedStr) : unpairedStr;
+    }
 
     return {
       propertyMgmt: rec.propertyMgmt,
       earliestPrdDate: rec.minTrgtStr,
       earliestPrdNum: rec.minTrgtNum,
       allOptions: allOptions,
-      eleCompanies: rec.eleCompanies.join(', '),
-      ccas: rec.ccas.join(', '),
-      electricZones: formatCompanyAttributeMap(rec.eleZoneOrder, rec.eleZonesByCo),
-      gas: rec.gasCompanies.join(', '),
-      gasZones: formatCompanyAttributeMap(rec.gasZoneOrder, rec.gasZonesByCo),
-      gasBtus: formatCompanyAttributeMap(rec.gasBtuOrder, rec.gasBtusByCo)
+      eleCompanies: sortedEle.join(', '),
+      ccas: formattedCcas,
+      electricZones: formatCompanyAttributeMap(rec.eleZoneOrder, rec.eleZonesByCo, true),
+      gas: sortedGas.join(', '),
+      gasZones: formatCompanyAttributeMap(rec.gasZoneOrder, rec.gasZonesByCo, true),
+      gasBtus: formatCompanyAttributeMap(rec.gasBtuOrder, rec.gasBtusByCo, true)
     };
   });
 

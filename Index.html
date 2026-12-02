@@ -912,7 +912,10 @@
     function onDataLoaded(rows) {
       const mapped = rows.map((r) => ({
         ...r,
+        eleCompanies: parseList(r.eleCompanies).sort(naturalSort).join(', '),
+        ccas: sortCompanyDelimitedString(r.ccas),
         electricZones: sortCompanyDelimitedString(r.electricZones),
+        gas: parseList(r.gas).sort(naturalSort).join(', '),
         gasZones: sortCompanyDelimitedString(r.gasZones),
         gasBtus: sortCompanyDelimitedString(r.gasBtus),
         // Saved snapshots to track unsaved edits
@@ -966,6 +969,7 @@
         }
       }
 
+      formattedSegments.sort((a, b) => naturalSort(a.split(':')[0], b.split(':')[0]));
       return formattedSegments.join(delimiter);
     }
 
@@ -1023,7 +1027,7 @@
 
       appData.forEach((item) => {
         parseList(item.eleCompanies).forEach(c => eleSet.add(c));
-        parseList(item.ccas).forEach(c => ccaSet.add(c));
+        parseEntityMapping(item.ccas)._all.forEach(c => ccaSet.add(c));
         parseList(item.gas).forEach(c => gasSet.add(c));
         if (item.earliestPrdDate) tgtSet.add(String(item.earliestPrdDate).trim());
       });
@@ -1217,7 +1221,7 @@
 
         // Dropdown filters
         if (filterEle && !item.eleCompanies.toLowerCase().includes(filterEle)) return false;
-        if (filterCca && !item.ccas.toLowerCase().includes(filterCca)) return false;
+        if (filterCca && !parseEntityMapping(item.ccas)._all.some(c => c.toLowerCase() === filterCca)) return false;
         if (filterGas && !item.gas.toLowerCase().includes(filterGas)) return false;
         if (filterEleZone && !item.electricZones.toLowerCase().includes(filterEleZone)) return false;
         if (filterGasZone && !item.gasZones.toLowerCase().includes(filterGasZone)) return false;
