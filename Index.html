@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <base target="_top">
   <style>
@@ -165,7 +166,8 @@
       transition: all 0.15s ease;
     }
 
-    .btn-toggle-filters:hover, .btn-toggle-filters.active {
+    .btn-toggle-filters:hover,
+    .btn-toggle-filters.active {
       border-color: #2563eb;
       background: #eff6ff;
       color: #1d4ed8;
@@ -221,8 +223,15 @@
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-6px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .filter-grid {
@@ -736,6 +745,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <div class="header">
@@ -744,15 +754,18 @@
           <svg viewBox="0 0 40 40" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="rmoMusyncBg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#0f2744"/>
-                <stop offset="100%" stop-color="#1d4ed8"/>
+                <stop offset="0%" stop-color="#0f2744" />
+                <stop offset="100%" stop-color="#1d4ed8" />
               </linearGradient>
             </defs>
-            <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#rmoMusyncBg)"/>
-            <path d="M7.5 27.5V13L13.5 20.5L19.5 13" stroke="#ffffff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M19.5 13V22.8C19.5 26.2 21.8 28.3 24.75 28.3C27.7 28.3 30 26.2 30 22.8V18" stroke="#93c5fd" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M30 18V12.2" stroke="#4ade80" stroke-width="3.1" stroke-linecap="round"/>
-            <path d="M26.8 15.2L30 11.5L33.2 15.2" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#rmoMusyncBg)" />
+            <path d="M7.5 27.5V13L13.5 20.5L19.5 13" stroke="#ffffff" stroke-width="3.1" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path d="M19.5 13V22.8C19.5 26.2 21.8 28.3 24.75 28.3C27.7 28.3 30 26.2 30 22.8V18" stroke="#93c5fd"
+              stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M30 18V12.2" stroke="#4ade80" stroke-width="3.1" stroke-linecap="round" />
+            <path d="M26.8 15.2L30 11.5L33.2 15.2" stroke="#4ade80" stroke-width="3" stroke-linecap="round"
+              stroke-linejoin="round" />
           </svg>
         </div>
         <h1 class="header-title">RMO MUSync</h1>
@@ -767,13 +780,8 @@
     <div class="toolbar-main">
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input 
-          type="text" 
-          id="search-input" 
-          class="search-input" 
-          placeholder="Search anything (Property, Utility, Zones, BTUs, PRD)..." 
-          oninput="onSearchOrFilterChange()"
-        >
+        <input type="text" id="search-input" class="search-input"
+          placeholder="Search anything (Property, Utility, Zones, BTUs, PRD)..." oninput="onSearchOrFilterChange()">
       </div>
       <button id="btn-toggle-filters" class="btn-toggle-filters" onclick="toggleFilterPanel()">
         <span>⚡ Filters</span>
@@ -851,7 +859,8 @@
     <!-- Status Tabs -->
     <div class="filter-tabs">
       <button class="filter-tab active" data-filter="all" onclick="setStatusTab('all', this)">All</button>
-      <button class="filter-tab" data-filter="partially" onclick="setStatusTab('partially', this)">Partially Completed</button>
+      <button class="filter-tab" data-filter="partially" onclick="setStatusTab('partially', this)">Partially
+        Completed</button>
       <button class="filter-tab" data-filter="pending" onclick="setStatusTab('pending', this)">To Be Updated</button>
       <button class="filter-tab" data-filter="completed" onclick="setStatusTab('completed', this)">Completed</button>
     </div>
@@ -864,7 +873,8 @@
     <div class="modal-content">
       <h3 class="modal-title">Reset All Managements?</h3>
       <div class="modal-body">
-        This will reset all properties in the <strong>Summary Sheet</strong> back to their initial state. All utilities will move back to <strong>To Be Updated</strong>, and Status will be cleared.
+        This will reset all properties in the <strong>Summary Sheet</strong> back to their initial state. All utilities
+        will move back to <strong>To Be Updated</strong>, and Status will be cleared.
       </div>
       <div class="modal-actions">
         <button class="btn-modal-cancel" onclick="closeResetModal()">Cancel</button>
@@ -883,7 +893,7 @@
     function loadData() {
       google.script.run
         .withSuccessHandler(onDataLoaded)
-        .withFailureHandler(function(err) {
+        .withFailureHandler(function (err) {
           document.getElementById('progress').innerText = 'Error: ' + err.message;
         })
         .getSheetData();
@@ -1355,12 +1365,12 @@
           <div class="status-bar">
             <div class="status-text">
               ${hasUnsaved
-                ? `<span style="color:#b45309;">⚠️ Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
-                : (isCardCompleted 
-                    ? `<span style="color:var(--success);">✓ Completed in Summary Sheet</span>` 
-                    : (isCardPartially
-                        ? `<span style="color:#be123c;">● Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
-                        : `<span style="color:var(--muted);">To be updated (0 of ${totalOpts} completed)</span>`))}
+            ? `<span style="color:#b45309;">⚠️ Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
+            : (isCardCompleted
+              ? `<span style="color:var(--success);">✓ Completed in Summary Sheet</span>`
+              : (isCardPartially
+                ? `<span style="color:#be123c;">● Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
+                : `<span style="color:var(--muted);">To be updated (0 of ${totalOpts} completed)</span>`))}
             </div>
             <button 
               type="button"
@@ -1380,8 +1390,8 @@
       const tab = document.querySelector(`.filter-tab[data-filter="${filterKey}"]`);
       if (!tab) return;
       const baseLabel = filterKey === 'all' ? 'All' :
-                        filterKey === 'partially' ? 'Partially Completed' :
-                        filterKey === 'pending' ? 'To Be Updated' : 'Completed';
+        filterKey === 'partially' ? 'Partially Completed' :
+          filterKey === 'pending' ? 'To Be Updated' : 'Completed';
       tab.innerText = `${baseLabel} (${count})`;
     }
 
@@ -1441,7 +1451,7 @@
       const isComp = (item.toBeUpdated.length === 0 && item.updated.length > 0);
 
       google.script.run
-        .withSuccessHandler(function(res) {
+        .withSuccessHandler(function (res) {
           item.isSaving = false;
           item.savedUpdated = [...item.updated];
           item.savedToBeUpdated = [...item.toBeUpdated];
@@ -1450,7 +1460,7 @@
           renderCards();
           showSyncToast('✓ Saved updates to Summary Sheet');
         })
-        .withFailureHandler(function(err) {
+        .withFailureHandler(function (err) {
           item.isSaving = false;
           renderCards();
           alert('Failed to save: ' + err.message);
@@ -1477,7 +1487,7 @@
       renderCards();
 
       google.script.run
-        .withSuccessHandler(function(res) {
+        .withSuccessHandler(function (res) {
           item.isSaving = false;
           item.savedUpdated = [...item.updated];
           item.savedToBeUpdated = [...item.toBeUpdated];
@@ -1486,7 +1496,7 @@
           renderCards();
           showSyncToast(newStatus ? '✓ Completed in Summary Sheet' : '✓ Status updated in Summary Sheet');
         })
-        .withFailureHandler(function(err) {
+        .withFailureHandler(function (err) {
           item.isSaving = false;
           renderCards();
           alert('Failed to update status: ' + err.message);
@@ -1508,11 +1518,11 @@
       document.getElementById('progress').innerText = 'Resetting all managements...';
 
       google.script.run
-        .withSuccessHandler(function() {
+        .withSuccessHandler(function () {
           showSyncToast('✓ All properties reset to default state');
           loadData();
         })
-        .withFailureHandler(function(err) {
+        .withFailureHandler(function (err) {
           alert('Failed to reset: ' + err.message);
           loadData();
         })
@@ -1545,4 +1555,5 @@
     window.onload = loadData;
   </script>
 </body>
+
 </html>
