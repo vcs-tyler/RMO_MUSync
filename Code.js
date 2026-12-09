@@ -2,12 +2,12 @@
  * RMO MUSync - Google Apps Script Web App Backend
  * 
  * Sheets:
- * - 'RM Util Data': Master property-level utility table (RM ACCT, TRGT, ELE CO, CCA INFO, ELE ZONE, GAS CO, GAS ZONE, GAS BTU).
+ * - 'RMO Util Data': Master property-level utility table (RM ACCT, TRGT, ELE CO, CCA INFO, ELE ZONE, GAS CO, GAS ZONE, GAS BTU).
  * - 'Retired MGMTs': Exclusion list of retired management accounts filtered out automatically.
  * - 'Summary' (or 'Summary Sheet'): Contains Month, Property Mgmt, Status, Updated, and To Be Updated.
  * 
  * Features:
- * - Direct backend aggregation from 'RM Util Data' (no intermediate Rates Checklist sheet required).
+ * - Direct backend aggregation from 'RMO Util Data' (no intermediate Rates Checklist sheet required).
  * - Automatic exclusion of accounts listed on 'Retired MGMTs' and filtering of 'CLEAR' placeholders.
  * - Dynamic sorting of Summary sheet and Web App cards by Earliest Prd By Date ascending (12, 14, 16...)
  *   and Property Mgmt alphabetical ascending (A-Z).
@@ -23,15 +23,125 @@ function doGet() {
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-var UTIL_DATA_SHEET_NAME = 'RM Util Data';
+var UTIL_DATA_SHEET_NAME = 'RMO Util Data';
 var RETIRED_SHEET_NAME = 'Retired MGMTs';
 var SUMMARY_SHEET_NAME = 'Summary';
+var DB_URL_PROP_KEY = 'DATABASE_SPREADSHEET_URL';
+
+/**
+ * Opens a spreadsheet from a Google Sheets URL or spreadsheet ID.
+ */
+function openSpreadsheetByUrlOrId(urlOrId) {
+  var raw = String(urlOrId || '').trim();
+  if (!raw) return null;
+
+  var idMatch = raw.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (idMatch && idMatch[1]) {
+    return SpreadsheetApp.openById(idMatch[1]);
+  }
+  if (/^https?:\/\//i.test(raw)) {
+    return SpreadsheetApp.openByUrl(raw);
+  }
+  return SpreadsheetApp.openById(raw);
+}
+
+/**
+ * Returns the configured database spreadsheet (via ScriptProperties) or falls back to the bound spreadsheet.
+ */
+function getTargetSpreadsheet() {
+  var savedUrl = PropertiesService.getScriptProperties().getProperty(DB_URL_PROP_KEY);
+  if (savedUrl && String(savedUrl).trim()) {
+    try {
+      return openSpreadsheetByUrlOrId(savedUrl);
+    } catch (err) {
+      throw new Error('Could not open configured database spreadsheet URL: ' + err.message);
+    }
+  }
+
+  var active = SpreadsheetApp.getActiveSpreadsheet();
+  if (!active) {
+    throw new Error('No database spreadsheet is configured. Open Settings to set the database URL.');
+  }
+  return active;
+}
+
+/**
+ * Returns current database URL settings for the Settings dialog.
+ */
+function getAppSettings() {
+  var savedUrl = PropertiesService.getScriptProperties().getProperty(DB_URL_PROP_KEY) || '';
+  var activeUrl = '';
+  var spreadsheetName = '';
+  var error = '';
+
+  try {
+    var ss = getTargetSpreadsheet();
+    activeUrl = ss.getUrl();
+    spreadsheetName = ss.getName();
+  } catch (err) {
+    error = err.message;
+  }
+
+  return {
+    databaseUrl: savedUrl,
+    activeSpreadsheetUrl: activeUrl,
+    spreadsheetName: spreadsheetName,
+    error: error
+  };
+}
+
+/**
+ * Saves or clears the configured database spreadsheet URL after verifying access and required tabs.
+ */
+function saveDatabaseUrl(newUrl) {
+  var trimmed = String(newUrl || '').trim();
+  var props = PropertiesService.getScriptProperties();
+
+  if (!trimmed) {
+    props.deleteProperty(DB_URL_PROP_KEY);
+    var defaultSs = getTargetSpreadsheet();
+    return {
+      success: true,
+      databaseUrl: '',
+      activeSpreadsheetUrl: defaultSs.getUrl(),
+      spreadsheetName: defaultSs.getName()
+    };
+  }
+
+  var testSs;
+  try {
+    testSs = openSpreadsheetByUrlOrId(trimmed);
+  } catch (err) {
+    throw new Error('Unable to open that spreadsheet URL. Verify the URL and sharing permissions.');
+  }
+
+  if (!testSs) {
+    throw new Error('Invalid spreadsheet URL.');
+  }
+
+  if (!getUtilDataSheet(testSs)) {
+    throw new Error('Spreadsheet "' + testSs.getName() + '" is missing the "' + UTIL_DATA_SHEET_NAME + '" sheet.');
+  }
+  if (!getSummarySheet(testSs)) {
+    throw new Error('Spreadsheet "' + testSs.getName() + '" is missing the "Summary" sheet.');
+  }
+
+  var canonicalUrl = testSs.getUrl();
+  props.setProperty(DB_URL_PROP_KEY, canonicalUrl);
+
+  return {
+    success: true,
+    databaseUrl: canonicalUrl,
+    activeSpreadsheetUrl: canonicalUrl,
+    spreadsheetName: testSs.getName()
+  };
+}
 
 /**
  * Finds a sheet by trying common name variations (case-insensitive fallback).
  */
 function findSheetByNames(ss, candidateNames) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getTargetSpreadsheet();
   for (var i = 0; i < candidateNames.length; i++) {
     var exact = ss.getSheetByName(candidateNames[i]);
     if (exact) return exact;
@@ -47,7 +157,7 @@ function findSheetByNames(ss, candidateNames) {
 }
 
 function getUtilDataSheet(ss) {
-  return findSheetByNames(ss, [UTIL_DATA_SHEET_NAME, 'RM Util', 'Util Data']);
+  return findSheetByNames(ss, [UTIL_DATA_SHEET_NAME, 'RM Util Data', 'RM Util', 'Util Data']);
 }
 
 function getRetiredSheet(ss) {
@@ -289,7 +399,7 @@ function collectCompanyAttributes(companyRaw, attrRaw, companyOrder, attrByCompa
  * Returns an array of management objects sorted by Earliest Prd By Date ascending, then Name A-Z.
  */
 function aggregateUtilData(ss) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getTargetSpreadsheet();
   var utilSheet = getUtilDataSheet(ss);
   if (!utilSheet) {
     throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found. Please verify tab name.');
@@ -436,7 +546,7 @@ function aggregateUtilData(ss) {
  * 5. Preserves Month cell (Col A / A2) formatting and value completely untouched.
  */
 function syncAndSortSummarySheet(ss, forceResetAll) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getTargetSpreadsheet();
   var summarySheet = getSummarySheet(ss);
   if (!summarySheet) {
     return { success: false, error: 'Summary sheet not found' };
@@ -590,7 +700,7 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
  * with active tracking status from 'Summary'.
  */
 function getSheetData() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getTargetSpreadsheet();
 
   // Dynamically synchronize and sort Summary sheet before returning data
   syncAndSortSummarySheet(ss, false);
@@ -702,7 +812,7 @@ function findOrCreateSummaryRow(summarySheet, sumColMap, propertyName) {
  * Updates Status, Updated, and To Be Updated in 'Summary'.
  */
 function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isCompleted) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getTargetSpreadsheet();
   var summarySheet = getSummarySheet(ss);
 
   if (!summarySheet) {
@@ -745,15 +855,15 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
  * - Dynamically ordered by Earliest Prd By Date ascending and Property Mgmt A-Z.
  */
 function resetAllManagements() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getTargetSpreadsheet();
   return syncAndSortSummarySheet(ss, true);
 }
 
 /**
- * Resets a single property management row to its initial default state from 'RM Util Data'.
+ * Resets a single property management row to its initial default state from 'RMO Util Data'.
  */
 function resetSingleManagement(propertyName) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getTargetSpreadsheet();
   var summarySheet = getSummarySheet(ss);
 
   if (!summarySheet) {
@@ -792,9 +902,9 @@ function onOpen() {
   try {
     SpreadsheetApp.getUi()
       .createMenu('RM Checklist')
-      .addItem('🔄 Sync & Sort Summary Sheet', 'menuSyncAndSortSummarySheet')
+      .addItem('Sync & Sort Summary Sheet', 'menuSyncAndSortSummarySheet')
       .addSeparator()
-      .addItem('🔁 Reset All Managements', 'menuResetAllManagements')
+      .addItem('Reset All Accounts', 'menuResetAllManagements')
       .addToUi();
   } catch (e) {
     // Suppress errors when executed in non-UI environments
@@ -832,24 +942,24 @@ function menuSyncAndSortSummarySheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var result = syncAndSortSummarySheet(ss, false);
   if (result.success) {
-    ss.toast('Summary sheet synchronized and sorted from RM Util Data (' + result.count + ' active managements).', 'Sync Complete', 4);
+    ss.toast('Summary sheet synchronized and sorted from RMO Util Data (' + result.count + ' active accounts).', 'Sync Complete', 4);
   } else {
     SpreadsheetApp.getUi().alert('Sync error: ' + result.error);
   }
 }
 
 /**
- * Menu action: Prompts before resetting all properties.
+ * Menu action: Prompts before resetting all accounts.
  */
 function menuResetAllManagements() {
   var ui = SpreadsheetApp.getUi();
   var resp = ui.alert(
-    'Reset All Managements',
-    'Are you sure you want to reset all properties on the Summary sheet? All utilities will move back to "To Be Updated", and Status will be cleared.',
+    'Reset All Accounts',
+    'Are you sure you want to reset all accounts on the Summary sheet? All utilities will move back to "To Be Updated", and Status will be cleared.',
     ui.ButtonSet.YES_NO
   );
   if (resp === ui.Button.YES) {
     resetAllManagements();
-    SpreadsheetApp.getActiveSpreadsheet().toast('All properties have been reset to default and sorted.', 'Reset Complete', 4);
+    SpreadsheetApp.getActiveSpreadsheet().toast('All accounts have been reset to default and sorted.', 'Reset Complete', 4);
   }
 }

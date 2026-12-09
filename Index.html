@@ -17,10 +17,10 @@
       --success-text: #15803d;
       --pending-bg: #fee2e2;
       --pending-border: #fca5a5;
-      --pending-text: #991b1b;
-      --partially-bg: #ffe4e6;
-      --partially-border: #fecdd3;
-      --partially-text: #be123c;
+      --pending-text: #b91c1c;
+      --partially-bg: #fef3c7;
+      --partially-border: #fcd34d;
+      --partially-text: #b45309;
       --muted: #64748b;
     }
 
@@ -80,13 +80,27 @@
     .header-right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
-    .progress-text {
-      font-weight: 700;
-      color: #334155;
-      font-size: 0.95rem;
+    .btn-settings {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-settings:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
     }
 
     .sync-toast {
@@ -127,7 +141,7 @@
 
     .search-input {
       width: 100%;
-      padding: 10px 14px 10px 36px;
+      padding: 10px 14px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 0.92rem;
@@ -139,15 +153,6 @@
     .search-input:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #94a3b8;
-      font-size: 0.9rem;
     }
 
     .btn-toggle-filters {
@@ -388,6 +393,54 @@
       color: #ffffff;
     }
 
+    .filter-tab[data-filter="pending"] {
+      color: var(--pending-text);
+      font-weight: 700;
+    }
+
+    .filter-tab[data-filter="pending"]:hover {
+      background: #fff5f5;
+      border-color: var(--pending-border);
+    }
+
+    .filter-tab[data-filter="pending"].active {
+      background: var(--pending-bg);
+      border-color: var(--pending-border);
+      color: var(--pending-text);
+    }
+
+    .filter-tab[data-filter="partially"] {
+      color: #d97706;
+      font-weight: 700;
+    }
+
+    .filter-tab[data-filter="partially"]:hover {
+      background: #fffbeb;
+      border-color: var(--partially-border);
+    }
+
+    .filter-tab[data-filter="partially"].active {
+      background: var(--partially-bg);
+      border-color: var(--partially-border);
+      color: var(--partially-text);
+    }
+
+    .filter-tab[data-filter="completed"] {
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .filter-tab[data-filter="completed"]:hover {
+      background: #f0fdf4;
+      border-color: var(--success-border);
+    }
+
+    .filter-tab[data-filter="completed"].active {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
     /* Property Cards */
     .card {
       background: var(--card-bg);
@@ -444,9 +497,9 @@
     }
 
     .badge-status.to-be-updated {
-      background-color: #f1f5f9;
-      color: #475569;
-      border: 1px solid #cbd5e1;
+      background-color: var(--pending-bg);
+      color: var(--pending-text);
+      border: 1px solid var(--pending-border);
     }
 
     .badge-status.unsaved {
@@ -631,13 +684,70 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
       padding-top: 14px;
       border-top: 1px dashed var(--border);
     }
 
     .status-text {
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.92rem;
+    }
+
+    .status-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-card-reset {
+      padding: 9px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background-color: #ffffff;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .btn-card-reset:hover:not(:disabled) {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    .btn-card-reset:disabled {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .btn-card-save {
+      padding: 9px 16px;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background-color: #2563eb;
+      color: #ffffff;
+      transition: all 0.15s ease;
+    }
+
+    .btn-card-save:hover:not(:disabled) {
+      background-color: #1d4ed8;
+    }
+
+    .btn-card-save:disabled {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
     }
 
     .btn-complete {
@@ -743,6 +853,68 @@
     .btn-modal-confirm:hover {
       background: #be123c;
     }
+
+    .btn-modal-primary {
+      padding: 8px 18px;
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .btn-modal-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-modal-primary:disabled {
+      background: #94a3b8;
+      border-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .settings-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .settings-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .settings-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .settings-help {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .settings-error {
+      display: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #b91c1c;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
   </style>
 </head>
 
@@ -771,25 +943,32 @@
         <h1 class="header-title">RMO MUSync</h1>
       </div>
       <div class="header-right">
-        <span id="sync-toast" class="sync-toast">✓ Saved to Summary Sheet</span>
-        <div id="progress" class="progress-text">Loading checklist...</div>
+        <span id="sync-toast" class="sync-toast">Saved to Summary Sheet</span>
+        <button id="btn-settings" type="button" class="btn-settings" aria-label="Settings" title="Settings"
+          onclick="openSettingsModal()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
+          </svg>
+        </button>
       </div>
     </div>
 
     <!-- Main Toolbar -->
     <div class="toolbar-main">
       <div class="search-box">
-        <span class="search-icon">🔍</span>
         <input type="text" id="search-input" class="search-input"
           placeholder="Search anything (Property, Utility, Zones, BTUs, PRD)..." oninput="onSearchOrFilterChange()">
       </div>
       <button id="btn-toggle-filters" class="btn-toggle-filters" onclick="toggleFilterPanel()">
-        <span>⚡ Filters</span>
+        <span>Filters</span>
         <span id="badge-filter-count" class="badge-filter-count" style="display:none;">0</span>
-        <span id="filter-chevron">▾</span>
       </button>
       <button class="btn-reset-all" onclick="openResetModal()">
-        <span>↺ Reset All Managements</span>
+        <span>Reset All Accounts</span>
       </button>
     </div>
 
@@ -865,20 +1044,44 @@
       <button class="filter-tab" data-filter="completed" onclick="setStatusTab('completed', this)">Completed</button>
     </div>
 
-    <div id="card-list"></div>
+    <div id="card-list">
+      <div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Loading checklist...</div>
+    </div>
   </div>
 
   <!-- Reset All Confirmation Modal -->
   <div id="reset-modal" class="modal-backdrop">
     <div class="modal-content">
-      <h3 class="modal-title">Reset All Managements?</h3>
+      <h3 class="modal-title">Reset All Accounts?</h3>
       <div class="modal-body">
-        This will reset all properties in the <strong>Summary Sheet</strong> back to their initial state. All utilities
+        This will reset all accounts in the <strong>Summary Sheet</strong> back to their initial state. All utilities
         will move back to <strong>To Be Updated</strong>, and Status will be cleared.
       </div>
       <div class="modal-actions">
         <button class="btn-modal-cancel" onclick="closeResetModal()">Cancel</button>
         <button class="btn-modal-confirm" onclick="confirmResetAll()">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3 class="modal-title">Settings</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        <div class="settings-field">
+          <label class="filter-label" for="settings-db-url">Database Spreadsheet URL</label>
+          <input type="url" id="settings-db-url" class="settings-input"
+            placeholder="https://docs.google.com/spreadsheets/d/...">
+        </div>
+        <div id="settings-current-info" class="settings-help">
+          Loading current database configuration...
+        </div>
+        <div id="settings-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeSettingsModal()">Cancel</button>
+        <button type="button" id="btn-save-settings" class="btn-modal-primary" onclick="saveSettings()">Save</button>
       </div>
     </div>
   </div>
@@ -891,10 +1094,14 @@
     let toastTimeout = null;
 
     function loadData() {
+      document.getElementById('card-list').innerHTML =
+        `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Loading checklist...</div>`;
+
       google.script.run
         .withSuccessHandler(onDataLoaded)
         .withFailureHandler(function (err) {
-          document.getElementById('progress').innerText = 'Error: ' + err.message;
+          document.getElementById('card-list').innerHTML =
+            `<div style="text-align:center; padding:40px; color:#b91c1c; font-weight:600;">Error: ${escapeHtml(err.message)}</div>`;
         })
         .getSheetData();
     }
@@ -994,7 +1201,7 @@
 
     function showSyncToast(message) {
       const toast = document.getElementById('sync-toast');
-      toast.innerText = message || '✓ Saved to Summary Sheet';
+      toast.innerText = message || 'Saved to Summary Sheet';
       toast.classList.add('visible');
       if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
@@ -1054,7 +1261,7 @@
         pill.className = `tgt-pill ${isChecked ? 'active' : ''}`;
         pill.innerHTML = `
           <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleTgt('${dateVal}', this.checked)">
-          ${isChecked ? '☑' : '☐'} ${dateVal}
+          ${dateVal}
         `;
         tgtContainer.appendChild(pill);
       });
@@ -1110,10 +1317,8 @@
     function toggleFilterPanel() {
       const panel = document.getElementById('filter-panel');
       const btn = document.getElementById('btn-toggle-filters');
-      const chevron = document.getElementById('filter-chevron');
       const isOpen = panel.classList.toggle('open');
       btn.classList.toggle('active', isOpen);
-      chevron.innerText = isOpen ? '▴' : '▾';
     }
 
     function toggleTgt(dateVal, isChecked) {
@@ -1253,8 +1458,7 @@
         return true;
       });
 
-      // Update counters
-      document.getElementById('progress').innerText = `${completedCount} / ${appData.length} Completed`;
+      // Update tab counters
       updateTabCounter('all', appData.length);
       updateTabCounter('partially', partiallyCount);
       updateTabCounter('pending', pendingCount);
@@ -1272,6 +1476,8 @@
         const toBeUpdatedNum = item.toBeUpdated.length;
         const isCardCompleted = item.isCompleted || (totalOpts > 0 && updatedNum === totalOpts);
         const isCardPartially = !isCardCompleted && updatedNum > 0;
+        const canReset = updatedNum > 0 && !item.isSaving;
+        const canSave = hasUnsaved && !item.isSaving;
 
         const card = document.createElement('div');
         card.className = `card ${isCardCompleted ? 'completed' : ''}`;
@@ -1285,7 +1491,7 @@
             return `
               <label class="pill ${isDone ? 'completed' : 'pending'}">
                 <input type="checkbox" ${isDone ? 'checked' : ''} onchange="togglePill('${escapeJs(item.propertyMgmt)}', '${encodeURIComponent(opt)}', this.checked)">
-                ${isDone ? '☑' : '☐'} ${safeOpt}
+                ${safeOpt}
               </label>
             `;
           }).join('');
@@ -1296,22 +1502,16 @@
         // Header Status Badge
         let statusBadgeHtml = '';
         if (hasUnsaved) {
-          statusBadgeHtml = `<span class="badge-status unsaved">● Unsaved Changes</span>`;
+          statusBadgeHtml = `<span class="badge-status unsaved">Unsaved Changes</span>`;
         } else if (isCardCompleted) {
-          statusBadgeHtml = `<span class="badge-status completed">✓ Completed</span>`;
+          statusBadgeHtml = `<span class="badge-status completed">Completed</span>`;
         } else if (isCardPartially) {
           statusBadgeHtml = `<span class="badge-status partially-completed">Partially Completed</span>`;
         } else {
           statusBadgeHtml = `<span class="badge-status to-be-updated">To Be Updated</span>`;
         }
 
-        // Save Button Label
-        let saveButtonText = '✓ Saved';
-        if (item.isSaving) {
-          saveButtonText = '⏳ Saving...';
-        } else if (hasUnsaved) {
-          saveButtonText = '💾 Save Selection';
-        }
+        const saveButtonText = item.isSaving ? 'Saving...' : 'Save';
 
         card.innerHTML = `
           <div class="card-header">
@@ -1322,24 +1522,10 @@
             </div>
           </div>
 
-          <!-- "To Be Updated" Section with Red -> Green Chips (Requirements 1 & 2) -->
+          <!-- "To Be Updated" Section with Red -> Green Chips -->
           <div class="not-updated-section">
             <div class="not-updated-header">
               <span class="not-updated-label">TO BE UPDATED (SELECT ANY COMPLETED ITEMS):</span>
-              <div class="not-updated-actions">
-                ${totalOpts > 0 ? `
-                  <button type="button" class="btn-action-small" onclick="completeAllPills('${escapeJs(item.propertyMgmt)}')">Complete All</button>
-                  <button type="button" class="btn-action-small" style="color:#64748b;" onclick="resetCardPills('${escapeJs(item.propertyMgmt)}')">↺ Reset</button>
-                ` : ''}
-                <button 
-                  type="button" 
-                  class="btn-save-pill ${hasUnsaved ? 'unsaved' : ''} ${item.isSaving ? 'saving' : ''}" 
-                  ${hasUnsaved && !item.isSaving ? '' : 'disabled'}
-                  onclick="saveCardPills('${escapeJs(item.propertyMgmt)}')"
-                >
-                  ${saveButtonText}
-                </button>
-              </div>
             </div>
             <div class="pills-container">${pillsHtml}</div>
           </div>
@@ -1358,20 +1544,33 @@
           <div class="status-bar">
             <div class="status-text">
               ${hasUnsaved
-            ? `<span style="color:#b45309;">⚠️ Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
+            ? `<span style="color:#b45309;">Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
             : (isCardCompleted
-              ? `<span style="color:var(--success);">✓ Completed in Summary Sheet</span>`
+              ? `<span style="color:var(--success-text);">Completed in Summary Sheet</span>`
               : (isCardPartially
-                ? `<span style="color:#be123c;">● Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
-                : `<span style="color:var(--muted);">To be updated (0 of ${totalOpts} completed)</span>`))}
+                ? `<span style="color:var(--partially-text);">Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
+                : `<span style="color:var(--pending-text);">To be updated (0 of ${totalOpts} completed)</span>`))}
             </div>
-            <button 
-              type="button"
-              class="btn-complete ${isCardCompleted ? 'done' : ''}" 
-              onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', ${!isCardCompleted})"
-            >
-              ${isCardCompleted ? '✓ Completed' : 'Mark as Complete'}
-            </button>
+            <div class="status-actions">
+              <button
+                type="button"
+                class="btn-card-reset"
+                ${canReset ? '' : 'disabled'}
+                onclick="resetCardPills('${escapeJs(item.propertyMgmt)}')"
+              >Reset</button>
+              <button
+                type="button"
+                class="btn-card-save"
+                ${canSave ? '' : 'disabled'}
+                onclick="saveCardPills('${escapeJs(item.propertyMgmt)}')"
+              >${saveButtonText}</button>
+              <button
+                type="button"
+                class="btn-complete ${isCardCompleted ? 'done' : ''}"
+                ${item.isSaving ? 'disabled' : ''}
+                onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', ${!isCardCompleted})"
+              >${isCardCompleted ? 'Completed' : 'Complete'}</button>
+            </div>
           </div>
         `;
 
@@ -1411,17 +1610,6 @@
       renderCards();
     }
 
-    /* Complete All button (Requirement 4): marks all chips completed */
-    function completeAllPills(propertyName) {
-      const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item) return;
-
-      item.updated = [...item.allOptions];
-      item.toBeUpdated = [];
-      item.isCompleted = true;
-      renderCards();
-    }
-
     /* Reset card chips back to all uncompleted */
     function resetCardPills(propertyName) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
@@ -1451,7 +1639,7 @@
           item.status = res.status;
           item.isCompleted = res.isCompleted;
           renderCards();
-          showSyncToast('✓ Saved updates to Summary Sheet');
+          showSyncToast('Saved updates to Summary Sheet');
         })
         .withFailureHandler(function (err) {
           item.isSaving = false;
@@ -1461,10 +1649,10 @@
         .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, isComp);
     }
 
-    /* Mark as Complete (Auto-Saves to Summary Sheet) */
+    /* Complete / Uncomplete (Auto-Saves to Summary Sheet) */
     function toggleComplete(propertyName, newStatus) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item) return;
+      if (!item || item.isSaving) return;
 
       item.isSaving = true;
       if (newStatus) {
@@ -1487,7 +1675,7 @@
           item.status = res.status;
           item.isCompleted = res.isCompleted;
           renderCards();
-          showSyncToast(newStatus ? '✓ Completed in Summary Sheet' : '✓ Status updated in Summary Sheet');
+          showSyncToast(newStatus ? 'Completed in Summary Sheet' : 'Status updated in Summary Sheet');
         })
         .withFailureHandler(function (err) {
           item.isSaving = false;
@@ -1497,7 +1685,7 @@
         .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, newStatus);
     }
 
-    /* Reset All Managements Modal (Requirement 7) */
+    /* Reset All Accounts Modal */
     function openResetModal() {
       document.getElementById('reset-modal').classList.add('open');
     }
@@ -1508,11 +1696,12 @@
 
     function confirmResetAll() {
       closeResetModal();
-      document.getElementById('progress').innerText = 'Resetting all managements...';
+      document.getElementById('card-list').innerHTML =
+        `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Resetting all accounts...</div>`;
 
       google.script.run
         .withSuccessHandler(function () {
-          showSyncToast('✓ All properties reset to default state');
+          showSyncToast('All accounts reset to default state');
           loadData();
         })
         .withFailureHandler(function (err) {
@@ -1520,6 +1709,78 @@
           loadData();
         })
         .resetAllManagements();
+    }
+
+    /* Settings Modal */
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      const input = document.getElementById('settings-db-url');
+      const info = document.getElementById('settings-current-info');
+      const errBox = document.getElementById('settings-error');
+      const saveBtn = document.getElementById('btn-save-settings');
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      info.innerText = 'Loading current database configuration...';
+      input.value = '';
+      saveBtn.disabled = true;
+      saveBtn.innerText = 'Save';
+      modal.classList.add('open');
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          saveBtn.disabled = false;
+          input.value = (res && (res.databaseUrl || res.activeSpreadsheetUrl)) || '';
+          if (res && res.error) {
+            info.innerText = 'Paste a valid Google Sheets URL, or leave blank to use the default bound spreadsheet.';
+            errBox.innerText = res.error;
+            errBox.style.display = 'block';
+          } else if (res && res.spreadsheetName) {
+            const sourceLabel = res.databaseUrl ? 'Custom URL' : 'Default bound spreadsheet';
+            info.innerText = `Connected (${sourceLabel}): ${res.spreadsheetName}. Leave blank to revert to the default bound spreadsheet.`;
+          } else {
+            info.innerText = 'Paste a Google Sheets URL to point the app to that database spreadsheet.';
+          }
+        })
+        .withFailureHandler(function (err) {
+          saveBtn.disabled = false;
+          info.innerText = 'Paste a Google Sheets URL to point the app to that database spreadsheet.';
+          errBox.innerText = 'Failed to load settings: ' + err.message;
+          errBox.style.display = 'block';
+        })
+        .getAppSettings();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      const input = document.getElementById('settings-db-url');
+      const errBox = document.getElementById('settings-error');
+      const saveBtn = document.getElementById('btn-save-settings');
+      const url = input.value.trim();
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      saveBtn.disabled = true;
+      saveBtn.innerText = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          saveBtn.disabled = false;
+          saveBtn.innerText = 'Save';
+          closeSettingsModal();
+          showSyncToast(res && res.spreadsheetName ? `Database set to ${res.spreadsheetName}` : 'Database URL updated');
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          saveBtn.disabled = false;
+          saveBtn.innerText = 'Save';
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .saveDatabaseUrl(url);
     }
 
     function escapeHtml(str) {

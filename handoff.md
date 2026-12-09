@@ -7,17 +7,17 @@
 - **Stack:** Google Apps Script Web App (`Code.js` backend + `Index.html` single-file frontend using vanilla JS and inline CSS/SVG)
 - **Git Repository:** `https://github.com/vcs-tyler/RMO_MUSync.git` (branch `main`, tracked directly inside this folder's `.git`, separate from `Rate_Review.git`)
 - **Active Project Files:**
-  - `Code.js` — Apps Script backend (`doGet`, spreadsheet data aggregation, `Summary` sync/sorting, update/reset handlers, `onOpen` menu, `onEdit` trigger)
-  - `Index.html` — Web App UI (branding, global search, filter drawer, status tabs, property cards, red/green utility chips)
+  - `Code.js` — Apps Script backend (`doGet`, configurable database URL via `ScriptProperties`, spreadsheet data aggregation, `Summary` sync/sorting, update/reset handlers, `onOpen` menu, `onEdit` trigger)
+  - `Index.html` — Web App UI (branding, settings modal, global search, filter drawer, status tabs, property cards, red/green utility chips)
   - *(Convention: Keep all backend code in `Code.js` only; do **not** create a duplicate `Code.gs`.)*
 
 ---
 
 ## 2. Google Spreadsheet Architecture
 
-The backend reads directly from **`RM Util Data`** and **`Retired MGMTs`** and writes status tracking to **`Summary`** (also matches `Summary Sheet`). The legacy `Rates Checklist` middle-man sheet is no longer required.
+The backend reads directly from **`RMO Util Data`** and **`Retired MGMTs`** and writes status tracking to **`Summary`** (also matches `Summary Sheet`), targeting either the configured database URL in `ScriptProperties` (`DATABASE_SPREADSHEET_URL`) or the active bound spreadsheet. The legacy `Rates Checklist` middle-man sheet is no longer required.
 
-### `RM Util Data` (Master Utility Data)
+### `RMO Util Data` (Master Utility Data)
 Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks):
 - `RM ACCT` (Col B) — Property Management name
 - `TRGT` (Col C) — Target / Earliest Prd By Date (`12`, `14`, `16`, `18`, `20`, `22`, `24`, `26`, etc.)
@@ -30,7 +30,7 @@ Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks
 - *(Other columns present in sheet: `REC#` Col A, `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
 
 ### `Retired MGMTs` (Exclusion List)
-- `getRetiredMgmtSet()` reads Col A (`Retired`) and automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RM Util Data`.
+- `getRetiredMgmtSet()` reads Col A (`Retired`) and automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`.
 
 ### `Summary` (Monthly Tracking Sheet)
 Header-resolved columns in `getSummaryColumnMap()`:
@@ -45,7 +45,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
 ## 3. Implemented Backend Behavior (`Code.js`)
 
 1. **Direct Aggregation (`aggregateUtilData`)**:
-   - Groups all active `RM Util Data` rows by `RM ACCT`, skipping blank `RM ACCT` and `Retired MGMTs`.
+   - Groups all active `RMO Util Data` rows by `RM ACCT`, skipping blank `RM ACCT` and `Retired MGMTs`.
    - Ignores `"CLEAR"` placeholders (`isValidUtilValue`) across utility companies, CCAs, zones, and BTUs.
    - Computes `MIN(TRGT)` per `RM ACCT` for `earliestPrdDate`.
    - Builds `allOptions` (selectable chip list) from unique `ELE CO`, `CCA INFO`, and `GAS CO` values ordered alphabetically within Electric $\rightarrow$ CCA $\rightarrow$ Gas.
@@ -56,25 +56,28 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - Formats `eleCompanies` and `gas` as A–Z comma-separated lists.
 2. **Dynamic Sync & Dual Sorting (`syncAndSortSummarySheet`, `getSheetData`)**:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
-   - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RM Util Data` (recalculating `Status`), and initializes brand-new accounts cleanly in their sorted row position.
+   - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status`), and initializes brand-new accounts cleanly in their sorted row position.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
-   - `onOpen()` adds the **`RM Checklist`** custom menu (`🔄 Sync & Sort Summary Sheet`, `🔁 Reset All Managements`).
-   - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RM Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
+   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Reset All Accounts`).
+   - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
+4. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
+   - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
 
 ---
 
 ## 4. Implemented Frontend Behavior (`Index.html`)
 
-- **Branding & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**. `doGet()` sets `.setTitle('RMO MUSync')`.
-- **Search & `⚡ Filters` Drawer:**
+- **Branding, Settings & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**, plus a Settings gear button that opens the Database Spreadsheet URL modal. `doGet()` sets `.setTitle('RMO MUSync')`.
+- **Search & `Filters` Drawer:**
   - Global full-text search across all card metadata and chips.
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
+  - Global `Reset All Accounts` action with confirmation modal.
 - **Status Tabs (`All`, `Partially Completed`, `To Be Updated`, `Completed`):**
-  - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save Selection** or **Mark as Complete** is clicked.
+  - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete** is clicked.
+  - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
-  - Header controls: `Complete All`, `↺ Reset`, and `💾 Save Selection` (active when unsaved edits exist).
-  - Footer bar: single `Mark as Complete` button (auto-saves directly to `Summary`).
+  - Footer bar: inline `Reset` (enabled when selections exist), `Save` (enabled when unsaved changes exist), and `Complete` / `Completed` (always clickable, auto-saves directly to `Summary`).
   - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.
 
 ---
