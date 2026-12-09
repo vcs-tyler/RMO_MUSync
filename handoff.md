@@ -1,0 +1,85 @@
+# RMO MUSync — Project Handoff
+
+> Use this document to onboard a new Antigravity conversation after moving this folder into its own standalone workspace.
+
+## 1. Project Overview
+- **App Name:** RMO MUSync *(formerly "RM Mgmt Updates" / "RM Monthly Checklist")*
+- **Stack:** Google Apps Script Web App (`Code.js` backend + `Index.html` single-file frontend using vanilla JS and inline CSS/SVG)
+- **Git Repository:** `https://github.com/vcs-tyler/RMO_MUSync.git` (branch `main`, tracked directly inside this folder's `.git`, separate from `Rate_Review.git`)
+- **Active Project Files:**
+  - `Code.js` — Apps Script backend (`doGet`, spreadsheet data aggregation, `Summary` sync/sorting, update/reset handlers, `onOpen` menu, `onEdit` trigger)
+  - `Index.html` — Web App UI (branding, global search, filter drawer, status tabs, property cards, red/green utility chips)
+  - *(Convention: Keep all backend code in `Code.js` only; do **not** create a duplicate `Code.gs`.)*
+
+---
+
+## 2. Google Spreadsheet Architecture
+
+The backend reads directly from **`RM Util Data`** and **`Retired MGMTs`** and writes status tracking to **`Summary`** (also matches `Summary Sheet`). The legacy `Rates Checklist` middle-man sheet is no longer required.
+
+### `RM Util Data` (Master Utility Data)
+Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks):
+- `RM ACCT` (Col B) — Property Management name
+- `TRGT` (Col C) — Target / Earliest Prd By Date (`12`, `14`, `16`, `18`, `20`, `22`, `24`, `26`, etc.)
+- `ELE CO` (Col E) — Electric utility company
+- `CCA INFO` (Col F) — CCA name
+- `ELE ZONE` (Col G) — Electric zone
+- `GAS CO` (Col H) — Gas utility company
+- `GAS ZONE` (Col I) — Gas zone
+- `GAS BTU` (Col J) — Gas BTU code
+- *(Other columns present in sheet: `REC#` Col A, `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
+
+### `Retired MGMTs` (Exclusion List)
+- `getRetiredMgmtSet()` reads Col A (`Retired`) and automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RM Util Data`.
+
+### `Summary` (Monthly Tracking Sheet)
+Header-resolved columns in `getSummaryColumnMap()`:
+- `Month` (Col A) — Cell `A2` holds the native formatted month date (e.g., `Dec26`). `syncAndSortSummarySheet()` intentionally skips clearing/writing the `Month` column so `A2` formatting/value is preserved untouched.
+- `Property Mgmt` (Col B)
+- `Status` (Col C) — `""`, `"Partially Completed"`, or `"Completed"`
+- `Updated` (Col D) — Comma-separated completed utility chips
+- `To Be Updated` (Col E) — Comma-separated pending utility chips
+
+---
+
+## 3. Implemented Backend Behavior (`Code.js`)
+
+1. **Direct Aggregation (`aggregateUtilData`)**:
+   - Groups all active `RM Util Data` rows by `RM ACCT`, skipping blank `RM ACCT` and `Retired MGMTs`.
+   - Ignores `"CLEAR"` placeholders (`isValidUtilValue`) across utility companies, CCAs, zones, and BTUs.
+   - Computes `MIN(TRGT)` per `RM ACCT` for `earliestPrdDate`.
+   - Builds `allOptions` (selectable chip list) from unique `ELE CO`, `CCA INFO`, and `GAS CO` values ordered alphabetically within Electric $\rightarrow$ CCA $\rightarrow$ Gas.
+   - Formats grouped card strings via `formatCompanyAttributeMap(..., true)` (company prefixes sorted A–Z, values sorted naturally/chronologically via `naturalSort`):
+     - `ccas`: Grouped by `ELE CO` (e.g., `PG&E ELE: AVACE-18, CCCE-18 and SOCAL ELE: CCCES-21, CPA GRN`), with fallback for any CCA lacking a valid `ELE CO`.
+     - `electricZones`: Grouped by `ELE CO`.
+     - `gasZones` / `gasBtus`: Grouped by `GAS CO`.
+   - Formats `eleCompanies` and `gas` as A–Z comma-separated lists.
+2. **Dynamic Sync & Dual Sorting (`syncAndSortSummarySheet`, `getSheetData`)**:
+   - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
+   - Preserves existing `Status`, `Updated`, and `To Be Updated` values on `Summary`; appends any newly added utilities from `RM Util Data` into `To Be Updated`; initializes brand-new accounts cleanly in their sorted row position.
+3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
+   - `onOpen()` adds the **`RM Checklist`** custom menu (`🔄 Sync & Sort Summary Sheet`, `🔁 Reset All Managements`).
+   - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RM Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
+
+---
+
+## 4. Implemented Frontend Behavior (`Index.html`)
+
+- **Branding & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**. `doGet()` sets `.setTitle('RMO MUSync')`.
+- **Search & `⚡ Filters` Drawer:**
+  - Global full-text search across all card metadata and chips.
+  - Dropdown filters for Electric Company, `CCA'S` (extracted via `parseEntityMapping(item.ccas)._all`), Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills.
+- **Status Tabs (`All`, `Partially Completed`, `To Be Updated`, `Completed`):**
+  - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save Selection** or **Mark as Complete** is clicked.
+- **Cards & Chips:**
+  - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
+  - Header controls: `Complete All`, `↺ Reset`, and `💾 Save Selection` (active when unsaved edits exist).
+  - Footer bar: single `Mark as Complete` button (auto-saves directly to `Summary`).
+  - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.
+
+---
+
+## 5. Deployment & Workflow Notes
+
+- **Apps Script Deployment:** This folder is not currently wired to `clasp`; after modifying `Code.js` or `Index.html`, copy updates into the Google Apps Script editor, Save, and deploy a **New version** under **Deploy > Manage deployments** (executed as owner). Team members access it as a Chrome/Edge standalone window shortcut pointing to the `/exec` URL.
+- **Git Status at Handoff:** Commit `2927ab0` is pushed to `origin/main` (`https://github.com/vcs-tyler/RMO_MUSync.git`). Once you move this folder to its new location and open it as its own workspace in Antigravity, check `git status` to decide whether to keep `handoff.md` untracked, add it to `.gitignore`, or commit it.
