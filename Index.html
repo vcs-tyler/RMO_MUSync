@@ -804,7 +804,7 @@
           </select>
         </div>
 
-        <!-- CCAs -->
+        <!-- CCAs (Dependent on Electric Company) -->
         <div class="filter-group">
           <label class="filter-label">CCA'S</label>
           <select id="filter-cca" class="filter-select" onchange="onSearchOrFilterChange()">
@@ -1031,22 +1031,19 @@
     /* Populate the dropdowns dynamically from the entire dataset */
     function populateDropdownOptions() {
       const eleSet = new Set();
-      const ccaSet = new Set();
       const gasSet = new Set();
       const tgtSet = new Set();
 
       appData.forEach((item) => {
         parseList(item.eleCompanies).forEach(c => eleSet.add(c));
-        parseEntityMapping(item.ccas)._all.forEach(c => ccaSet.add(c));
         parseList(item.gas).forEach(c => gasSet.add(c));
         if (item.earliestPrdDate) tgtSet.add(String(item.earliestPrdDate).trim());
       });
 
       fillSelect('filter-ele', Array.from(eleSet).sort(naturalSort), 'All Electric Companies');
-      fillSelect('filter-cca', Array.from(ccaSet).sort(naturalSort), 'All CCA\'s');
       fillSelect('filter-gas', Array.from(gasSet).sort(naturalSort), 'All Gas Companies');
 
-      updateZoneAndBtuDropdowns();
+      updateDependentDropdowns();
 
       // Populate TGT checkboxes
       const tgtContainer = document.getElementById('tgt-pills');
@@ -1076,55 +1073,37 @@
       });
     }
 
-    /* Dynamically filter Electric Zones, Gas Zones, and BTUs based on selected companies */
-    function updateZoneAndBtuDropdowns() {
+    function collectMappedOptions(mappedStr, selectedCompanyUpper, targetSet) {
+      const map = parseEntityMapping(mappedStr);
+      const values = selectedCompanyUpper ? (map[selectedCompanyUpper] || []) : map._all;
+      values.forEach(v => targetSet.add(v));
+    }
+
+    /* Dynamically filter CCAs, Electric Zones, Gas Zones, and BTUs based on selected companies */
+    function updateDependentDropdowns() {
       const selectedEleComp = document.getElementById('filter-ele').value.trim().toUpperCase();
       const selectedGasComp = document.getElementById('filter-gas').value.trim().toUpperCase();
 
+      const ccaSet = new Set();
       const eleZoneSet = new Set();
       const gasZoneSet = new Set();
       const gasBtuSet = new Set();
 
       appData.forEach((item) => {
-        const eleMap = parseEntityMapping(item.electricZones);
-        if (selectedEleComp) {
-          // Match specific company
-          Object.keys(eleMap).forEach((compKey) => {
-            if (compKey.includes(selectedEleComp) || selectedEleComp.includes(compKey)) {
-              eleMap[compKey].forEach(z => eleZoneSet.add(z));
-            }
-          });
-        } else {
-          eleMap._all.forEach(z => eleZoneSet.add(z));
-        }
-
-        const gasZoneMap = parseEntityMapping(item.gasZones);
-        const gasBtuMap = parseEntityMapping(item.gasBtus);
-
-        if (selectedGasComp) {
-          Object.keys(gasZoneMap).forEach((compKey) => {
-            if (compKey.includes(selectedGasComp) || selectedGasComp.includes(compKey)) {
-              gasZoneMap[compKey].forEach(z => gasZoneSet.add(z));
-            }
-          });
-          Object.keys(gasBtuMap).forEach((compKey) => {
-            if (compKey.includes(selectedGasComp) || selectedGasComp.includes(compKey)) {
-              gasBtuMap[compKey].forEach(b => gasBtuSet.add(b));
-            }
-          });
-        } else {
-          gasZoneMap._all.forEach(z => gasZoneSet.add(z));
-          gasBtuMap._all.forEach(b => gasBtuSet.add(b));
-        }
+        collectMappedOptions(item.ccas, selectedEleComp, ccaSet);
+        collectMappedOptions(item.electricZones, selectedEleComp, eleZoneSet);
+        collectMappedOptions(item.gasZones, selectedGasComp, gasZoneSet);
+        collectMappedOptions(item.gasBtus, selectedGasComp, gasBtuSet);
       });
 
+      fillSelect('filter-cca', Array.from(ccaSet).sort(naturalSort), 'All CCA\'s');
       fillSelect('filter-ele-zone', Array.from(eleZoneSet).sort(naturalSort), 'All Electric Zones');
       fillSelect('filter-gas-zone', Array.from(gasZoneSet).sort(naturalSort), 'All Gas Zones');
       fillSelect('filter-gas-btu', Array.from(gasBtuSet).sort(naturalSort), 'All Gas BTUs');
     }
 
     function onCompanyFilterChange(type) {
-      updateZoneAndBtuDropdowns();
+      updateDependentDropdowns();
       onSearchOrFilterChange();
     }
 
@@ -1151,9 +1130,11 @@
       document.getElementById('filter-ele').value = '';
       document.getElementById('filter-cca').value = '';
       document.getElementById('filter-gas').value = '';
+      document.getElementById('filter-ele-zone').value = '';
+      document.getElementById('filter-gas-zone').value = '';
+      document.getElementById('filter-gas-btu').value = '';
       selectedTgtDates.clear();
 
-      updateZoneAndBtuDropdowns();
       populateDropdownOptions();
       onSearchOrFilterChange();
     }
@@ -1190,6 +1171,16 @@
       }
     }
 
+    function matchesListFilter(listStr, filterLower) {
+      return parseList(listStr).some(v => v.toLowerCase() === filterLower);
+    }
+
+    function matchesMappedFilter(mappedStr, selectedCompanyUpper, filterLower) {
+      const map = parseEntityMapping(mappedStr);
+      const candidates = selectedCompanyUpper ? (map[selectedCompanyUpper] || []) : map._all;
+      return candidates.some(v => v.toLowerCase() === filterLower);
+    }
+
     function renderCards() {
       const list = document.getElementById('card-list');
       list.innerHTML = '';
@@ -1198,12 +1189,14 @@
       let partiallyCount = 0;
       let pendingCount = 0;
 
-      const filterEle = document.getElementById('filter-ele').value.toLowerCase();
-      const filterCca = document.getElementById('filter-cca').value.toLowerCase();
-      const filterGas = document.getElementById('filter-gas').value.toLowerCase();
-      const filterEleZone = document.getElementById('filter-ele-zone').value.toLowerCase();
-      const filterGasZone = document.getElementById('filter-gas-zone').value.toLowerCase();
-      const filterGasBtu = document.getElementById('filter-gas-btu').value.toLowerCase();
+      const filterEle = document.getElementById('filter-ele').value.trim().toLowerCase();
+      const filterEleUpper = filterEle.toUpperCase();
+      const filterCca = document.getElementById('filter-cca').value.trim().toLowerCase();
+      const filterGas = document.getElementById('filter-gas').value.trim().toLowerCase();
+      const filterGasUpper = filterGas.toUpperCase();
+      const filterEleZone = document.getElementById('filter-ele-zone').value.trim().toLowerCase();
+      const filterGasZone = document.getElementById('filter-gas-zone').value.trim().toLowerCase();
+      const filterGasBtu = document.getElementById('filter-gas-btu').value.trim().toLowerCase();
 
       const filteredData = appData.filter((item) => {
         const totalOptions = item.allOptions.length;
@@ -1229,13 +1222,13 @@
           return false;
         }
 
-        // Dropdown filters
-        if (filterEle && !item.eleCompanies.toLowerCase().includes(filterEle)) return false;
-        if (filterCca && !parseEntityMapping(item.ccas)._all.some(c => c.toLowerCase() === filterCca)) return false;
-        if (filterGas && !item.gas.toLowerCase().includes(filterGas)) return false;
-        if (filterEleZone && !item.electricZones.toLowerCase().includes(filterEleZone)) return false;
-        if (filterGasZone && !item.gasZones.toLowerCase().includes(filterGasZone)) return false;
-        if (filterGasBtu && !item.gasBtus.toLowerCase().includes(filterGasBtu)) return false;
+        // Dropdown filters (exact token matching, scoped to selected company where applicable)
+        if (filterEle && !matchesListFilter(item.eleCompanies, filterEle)) return false;
+        if (filterCca && !matchesMappedFilter(item.ccas, filterEleUpper, filterCca)) return false;
+        if (filterGas && !matchesListFilter(item.gas, filterGas)) return false;
+        if (filterEleZone && !matchesMappedFilter(item.electricZones, filterEleUpper, filterEleZone)) return false;
+        if (filterGasZone && !matchesMappedFilter(item.gasZones, filterGasUpper, filterGasZone)) return false;
+        if (filterGasBtu && !matchesMappedFilter(item.gasBtus, filterGasUpper, filterGasBtu)) return false;
 
         // Full global search (Requirement 5)
         if (searchQuery) {

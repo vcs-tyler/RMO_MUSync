@@ -56,7 +56,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - Formats `eleCompanies` and `gas` as A–Z comma-separated lists.
 2. **Dynamic Sync & Dual Sorting (`syncAndSortSummarySheet`, `getSheetData`)**:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
-   - Preserves existing `Status`, `Updated`, and `To Be Updated` values on `Summary`; appends any newly added utilities from `RM Util Data` into `To Be Updated`; initializes brand-new accounts cleanly in their sorted row position.
+   - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RM Util Data` (recalculating `Status`), and initializes brand-new accounts cleanly in their sorted row position.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
    - `onOpen()` adds the **`RM Checklist`** custom menu (`🔄 Sync & Sort Summary Sheet`, `🔁 Reset All Managements`).
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RM Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
@@ -68,7 +68,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
 - **Branding & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**. `doGet()` sets `.setTitle('RMO MUSync')`.
 - **Search & `⚡ Filters` Drawer:**
   - Global full-text search across all card metadata and chips.
-  - Dropdown filters for Electric Company, `CCA'S` (extracted via `parseEntityMapping(item.ccas)._all`), Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills.
+  - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
 - **Status Tabs (`All`, `Partially Completed`, `To Be Updated`, `Completed`):**
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save Selection** or **Mark as Complete** is clicked.
 - **Cards & Chips:**

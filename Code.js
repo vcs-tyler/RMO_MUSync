@@ -484,18 +484,48 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
     var finalToBeUpdated = '';
 
     if (existing && existing.hasData && !forceResetAll) {
-      finalStatus = existing.status;
-      finalUpdated = existing.updated;
-      finalToBeUpdated = existing.toBeUpdated;
+      var validOptMap = {};
+      for (var o = 0; o < acct.allOptions.length; o++) {
+        validOptMap[acct.allOptions[o]] = true;
+      }
 
-      // Append any newly added utilities from RM Util Data into To Be Updated
-      var trackedList = [].concat(parseList(finalUpdated), parseList(finalToBeUpdated));
-      var missingOpts = acct.allOptions.filter(function(opt) {
-        return trackedList.indexOf(opt) === -1;
+      var updatedList = [];
+      var seenTracked = {};
+      parseList(existing.updated).forEach(function(item) {
+        if (validOptMap[item] && !seenTracked[item]) {
+          updatedList.push(item);
+          seenTracked[item] = true;
+        }
       });
-      if (missingOpts.length > 0) {
-        var currToBe = parseList(finalToBeUpdated);
-        finalToBeUpdated = currToBe.concat(missingOpts).join(', ');
+
+      var toBeUpdatedList = [];
+      parseList(existing.toBeUpdated).forEach(function(item) {
+        if (validOptMap[item] && !seenTracked[item]) {
+          toBeUpdatedList.push(item);
+          seenTracked[item] = true;
+        }
+      });
+
+      acct.allOptions.forEach(function(opt) {
+        if (!seenTracked[opt]) {
+          toBeUpdatedList.push(opt);
+          seenTracked[opt] = true;
+        }
+      });
+
+      finalUpdated = updatedList.join(', ');
+      finalToBeUpdated = toBeUpdatedList.join(', ');
+
+      if (acct.allOptions.length > 0) {
+        if (toBeUpdatedList.length === 0 && updatedList.length > 0) {
+          finalStatus = 'Completed';
+        } else if (updatedList.length > 0) {
+          finalStatus = 'Partially Completed';
+        } else {
+          finalStatus = '';
+        }
+      } else {
+        finalStatus = (existing.status.toLowerCase() === 'completed') ? 'Completed' : '';
       }
     } else {
       finalStatus = '';
