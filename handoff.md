@@ -72,7 +72,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
   - Global full-text search across all card metadata and chips.
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
   - Global `Reset All Accounts` action with confirmation modal.
-- **Status Tabs (`All`, `Partially Completed`, `To Be Updated`, `Completed`):**
+- **Status Tabs (`All`, `To Be Updated`, `Partially Completed`, `Completed`):**
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
