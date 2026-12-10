@@ -345,6 +345,63 @@ function getSummaryColumnMap(sheet) {
 }
 
 /**
+ * Resolves column indices for 'Retired MGMTs' based on header names.
+ */
+function getRetiredColumnMap(retiredSheet) {
+  var lastCol = Math.max(retiredSheet.getLastColumn(), 2);
+  var headers = retiredSheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var map = {
+    retired: 1,
+    monthRetired: 2
+  };
+  var foundRetired = false;
+  var foundMonth = false;
+
+  headers.forEach(function(h, idx) {
+    var t = String(h).trim().toLowerCase();
+    if (!t) return;
+    var col1 = idx + 1;
+    if (!foundMonth && t.indexOf('month') !== -1) {
+      map.monthRetired = col1;
+      foundMonth = true;
+    } else if (!foundRetired && (t === 'retired' || t.indexOf('mgmt') !== -1 || t.indexOf('acct') !== -1 || t.indexOf('property') !== -1)) {
+      map.retired = col1;
+      foundRetired = true;
+    }
+  });
+
+  return map;
+}
+
+/**
+ * Parses a Month Retired label (e.g. "NOV23", "JAN27") into a YYYYMM integer for Oldest -> Newest sorting.
+ */
+function parseMonthRetiredSortKey(val) {
+  var s = String(val || '').trim().toUpperCase();
+  if (!s) return 999999;
+
+  var months = {
+    JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
+    JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12
+  };
+
+  var m = s.match(/^([A-Z]{3})\s*[-/]?\s*(\d{2,4})$/);
+  if (m && months[m[1]]) {
+    var yr = parseInt(m[2], 10);
+    if (yr < 100) yr += 2000;
+    return yr * 100 + months[m[1]];
+  }
+
+  var parsed = Date.parse(s);
+  if (!isNaN(parsed)) {
+    var d = new Date(parsed);
+    return d.getFullYear() * 100 + (d.getMonth() + 1);
+  }
+
+  return 999999;
+}
+
+/**
  * Reads the 'Retired MGMTs' sheet and returns a map of normalized uppercase names to exclude.
  */
 function getRetiredMgmtSet(ss) {
@@ -354,17 +411,8 @@ function getRetiredMgmtSet(ss) {
     return retiredSet;
   }
 
-  var lastCol = Math.max(retiredSheet.getLastColumn(), 1);
-  var headers = retiredSheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-  var targetCol = 1;
-  headers.forEach(function(h, idx) {
-    var t = String(h).trim().toLowerCase();
-    if (t === 'retired' || t.indexOf('mgmt') !== -1 || t.indexOf('acct') !== -1 || t.indexOf('property') !== -1) {
-      targetCol = idx + 1;
-    }
-  });
-
-  var vals = retiredSheet.getRange(2, targetCol, retiredSheet.getLastRow() - 1, 1).getDisplayValues();
+  var colMap = getRetiredColumnMap(retiredSheet);
+  var vals = retiredSheet.getRange(2, colMap.retired, retiredSheet.getLastRow() - 1, 1).getDisplayValues();
   for (var i = 0; i < vals.length; i++) {
     var name = String(vals[i][0] || '').trim().toUpperCase();
     if (name) {
@@ -999,6 +1047,310 @@ function resetSingleManagement(propertyName) {
 }
 
 /**
+ * Renames a Property Management account (saved in UPPERCASE) across all matching rows in
+ * 'RMO Util Data' and preserves its existing tracking row in 'Summary'.
+ */
+function renamePropertyAccount(oldName, newName) {
+  var ss = getTargetSpreadsheet();
+  var oldTrimmed = String(oldName || '').trim();
+  var oldKey = oldTrimmed.toUpperCase();
+  var normalizedNew = String(newName || '').trim().toUpperCase();
+
+  if (!oldKey) {
+    throw new Error('Original account name is required.');
+  }
+  if (!normalizedNew) {
+    throw new Error('New account name cannot be empty.');
+  }
+  if (normalizedNew === oldTrimmed) {
+    throw new Error('Please enter a different account name.');
+  }
+
+  var retiredSet = getRetiredMgmtSet(ss);
+  if (normalizedNew !== oldKey && retiredSet[normalizedNew]) {
+    throw new Error('"' + normalizedNew + '" is already listed in Retired MGMTs.');
+  }
+
+  var utilSheet = getUtilDataSheet(ss);
+  if (!utilSheet) {
+    throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found.');
+  }
+
+  var lastRow = utilSheet.getLastRow();
+  if (lastRow < 2) {
+    throw new Error('No data rows found in "' + utilSheet.getName() + '".');
+  }
+
+  var utilColMap = getUtilDataColumnMap(utilSheet);
+  var acctRange = utilSheet.getRange(2, utilColMap.rmAcct, lastRow - 1, 1);
+  var acctValues = acctRange.getValues();
+  var acctDisplay = acctRange.getDisplayValues();
+  var updatedRows = 0;
+
+  if (normalizedNew !== oldKey) {
+    for (var c = 0; c < acctDisplay.length; c++) {
+      if (String(acctDisplay[c][0] || '').trim().toUpperCase() === normalizedNew) {
+        throw new Error('Account "' + normalizedNew + '" already exists in ' + utilSheet.getName() + '.');
+      }
+    }
+  }
+
+  for (var i = 0; i < acctDisplay.length; i++) {
+    if (String(acctDisplay[i][0] || '').trim().toUpperCase() === oldKey) {
+      acctValues[i][0] = normalizedNew;
+      updatedRows++;
+    }
+  }
+
+  if (updatedRows === 0) {
+    throw new Error('Account "' + oldTrimmed + '" was not found in ' + utilSheet.getName() + '.');
+  }
+
+  acctRange.setValues(acctValues);
+
+  // Rename matching row in Summary so existing completion progress is preserved
+  var summarySheet = getSummarySheet(ss);
+  if (summarySheet && summarySheet.getLastRow() >= 2) {
+    var sumColMap = getSummaryColumnMap(summarySheet);
+    var sumRange = summarySheet.getRange(2, sumColMap.propertyMgmt, summarySheet.getLastRow() - 1, 1);
+    var sumVals = sumRange.getValues();
+    var sumDisplay = sumRange.getDisplayValues();
+    var sumChanged = false;
+    for (var s = 0; s < sumDisplay.length; s++) {
+      if (String(sumDisplay[s][0] || '').trim().toUpperCase() === oldKey) {
+        sumVals[s][0] = normalizedNew;
+        sumChanged = true;
+      }
+    }
+    if (sumChanged) {
+      sumRange.setValues(sumVals);
+    }
+  }
+
+  syncAndSortSummarySheet(ss, false);
+
+  return {
+    success: true,
+    oldName: oldTrimmed,
+    newName: normalizedNew,
+    updatedRows: updatedRows
+  };
+}
+
+/**
+ * Retires an account by adding it (UPPERCASE) and the Summary Month value (e.g. "JAN27")
+ * to 'Retired MGMTs', sorting Oldest -> Newest, and re-syncing 'Summary'.
+ */
+function retirePropertyAccount(propertyName) {
+  var ss = getTargetSpreadsheet();
+  var acctName = String(propertyName || '').trim().toUpperCase();
+  if (!acctName) {
+    throw new Error('Account name is required.');
+  }
+
+  var retiredSheet = getRetiredSheet(ss);
+  if (!retiredSheet) {
+    throw new Error('Sheet "' + RETIRED_SHEET_NAME + '" not found.');
+  }
+
+  var summarySheet = getSummarySheet(ss);
+  var monthRetiredStr = '';
+  if (summarySheet) {
+    var sumColMap = getSummaryColumnMap(summarySheet);
+    monthRetiredStr = String(summarySheet.getRange(2, sumColMap.month).getDisplayValue() || '').trim().toUpperCase();
+  }
+  if (!monthRetiredStr) {
+    monthRetiredStr = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'MMMyy').toUpperCase();
+  }
+
+  var retColMap = getRetiredColumnMap(retiredSheet);
+  var width = Math.max(retiredSheet.getLastColumn(), retColMap.retired, retColMap.monthRetired, 2);
+  var lastRow = retiredSheet.getLastRow();
+  var rows = [];
+  var alreadyExists = false;
+
+  if (lastRow >= 2) {
+    var existingRows = retiredSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+    for (var i = 0; i < existingRows.length; i++) {
+      var row = existingRows[i];
+      var existingName = String(row[retColMap.retired - 1] || '').trim().toUpperCase();
+      var existingMonth = String(row[retColMap.monthRetired - 1] || '').trim().toUpperCase();
+      if (!existingName && !existingMonth) continue;
+
+      if (existingName === acctName) {
+        alreadyExists = true;
+        row[retColMap.retired - 1] = acctName;
+        if (!existingMonth) {
+          row[retColMap.monthRetired - 1] = monthRetiredStr;
+        } else {
+          row[retColMap.monthRetired - 1] = existingMonth;
+        }
+      } else {
+        row[retColMap.retired - 1] = existingName;
+        row[retColMap.monthRetired - 1] = existingMonth;
+      }
+      rows.push(row);
+    }
+  }
+
+  if (!alreadyExists) {
+    var newRow = [];
+    for (var c = 0; c < width; c++) newRow.push('');
+    newRow[retColMap.retired - 1] = acctName;
+    newRow[retColMap.monthRetired - 1] = monthRetiredStr;
+    rows.push(newRow);
+  }
+
+  rows.sort(function(a, b) {
+    var keyA = parseMonthRetiredSortKey(a[retColMap.monthRetired - 1]);
+    var keyB = parseMonthRetiredSortKey(b[retColMap.monthRetired - 1]);
+    if (keyA !== keyB) return keyA - keyB;
+    return naturalSort(a[retColMap.retired - 1], b[retColMap.retired - 1]);
+  });
+
+  if (lastRow >= 2) {
+    retiredSheet.getRange(2, 1, lastRow - 1, width).clearContent();
+  }
+  if (rows.length > 0) {
+    retiredSheet.getRange(2, 1, rows.length, width).setValues(rows);
+  }
+
+  syncAndSortSummarySheet(ss, false);
+
+  return {
+    success: true,
+    propertyMgmt: acctName,
+    monthRetired: monthRetiredStr
+  };
+}
+
+/**
+ * Clears all data rows (Row 2+) in 'RMO Util Data' while preserving Row 1 headers,
+ * then re-synchronizes 'Summary'.
+ */
+function clearUtilDataRows(ss) {
+  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var utilSheet = getUtilDataSheet(ss);
+  if (!utilSheet) {
+    throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found.');
+  }
+
+  var lastRow = utilSheet.getLastRow();
+  var lastCol = Math.max(utilSheet.getLastColumn(), 1);
+  if (lastRow >= 2) {
+    utilSheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  }
+
+  syncAndSortSummarySheet(ss, false);
+  return { success: true, clearedRows: Math.max(lastRow - 1, 0) };
+}
+
+/**
+ * Imports CSV data into 'RMO Util Data' by matching CSV column headers to Sheet Row 1 headers.
+ */
+function importCsvToUtilData(csvText, clearExisting, syncAfter) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var utilSheet = getUtilDataSheet(ss);
+  if (!utilSheet) {
+    throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found.');
+  }
+
+  var rawCsv = String(csvText || '').replace(/^\uFEFF/, '');
+  if (!rawCsv.trim()) {
+    throw new Error('The selected CSV file is empty.');
+  }
+
+  var csvRows = Utilities.parseCsv(rawCsv);
+  if (!csvRows || csvRows.length < 2) {
+    throw new Error('CSV must include a header row and at least one data row.');
+  }
+
+  var lastCol = Math.max(utilSheet.getLastColumn(), 1);
+  var sheetHeadersRaw = utilSheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var sheetHeaderMap = {};
+  var availableHeaders = [];
+
+  for (var h = 0; h < sheetHeadersRaw.length; h++) {
+    var normSheetHeader = String(sheetHeadersRaw[h] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!normSheetHeader) continue;
+    availableHeaders.push(String(sheetHeadersRaw[h]).trim());
+    if (sheetHeaderMap[normSheetHeader] === undefined) {
+      sheetHeaderMap[normSheetHeader] = h;
+    }
+  }
+
+  var csvHeadersRaw = csvRows[0];
+  var csvToSheetCol = [];
+  var matchedHeaders = [];
+  var unmatchedHeaders = [];
+
+  for (var c = 0; c < csvHeadersRaw.length; c++) {
+    var rawCsvHeader = String(csvHeadersRaw[c] || '').trim();
+    var normCsvHeader = rawCsvHeader.toLowerCase().replace(/\s+/g, ' ');
+    if (normCsvHeader && sheetHeaderMap[normCsvHeader] !== undefined) {
+      csvToSheetCol[c] = sheetHeaderMap[normCsvHeader];
+      matchedHeaders.push(rawCsvHeader);
+    } else {
+      csvToSheetCol[c] = -1;
+      if (rawCsvHeader) unmatchedHeaders.push(rawCsvHeader);
+    }
+  }
+
+  if (matchedHeaders.length === 0) {
+    throw new Error('No CSV column headers matched "' + utilSheet.getName() + '". Expected headers like: ' + availableHeaders.join(', '));
+  }
+
+  var rowsToWrite = [];
+  for (var r = 1; r < csvRows.length; r++) {
+    var srcRow = csvRows[r];
+    var outRow = [];
+    for (var outIdx = 0; outIdx < sheetHeadersRaw.length; outIdx++) {
+      outRow.push('');
+    }
+
+    var hasAnyValue = false;
+    for (var colIdx = 0; colIdx < csvToSheetCol.length; colIdx++) {
+      var targetIdx = csvToSheetCol[colIdx];
+      if (targetIdx === -1) continue;
+      var cellVal = (colIdx < srcRow.length) ? srcRow[colIdx] : '';
+      if (String(cellVal || '').trim() !== '') {
+        hasAnyValue = true;
+      }
+      outRow[targetIdx] = cellVal;
+    }
+
+    if (hasAnyValue) {
+      rowsToWrite.push(outRow);
+    }
+  }
+
+  if (rowsToWrite.length === 0) {
+    throw new Error('No non-empty data rows found in the CSV.');
+  }
+
+  if (clearExisting) {
+    var existingLastRow = utilSheet.getLastRow();
+    if (existingLastRow >= 2) {
+      utilSheet.getRange(2, 1, existingLastRow - 1, sheetHeadersRaw.length).clearContent();
+    }
+  }
+
+  var startRow = clearExisting ? 2 : Math.max(utilSheet.getLastRow() + 1, 2);
+  utilSheet.getRange(startRow, 1, rowsToWrite.length, sheetHeadersRaw.length).setValues(rowsToWrite);
+
+  if (syncAfter) {
+    syncAndSortSummarySheet(ss, false);
+  }
+
+  return {
+    success: true,
+    importedCount: rowsToWrite.length,
+    matchedHeaders: matchedHeaders,
+    unmatchedHeaders: unmatchedHeaders
+  };
+}
+
+/**
  * Creates custom Google Sheets menu on open.
  */
 function onOpen() {
@@ -1006,6 +1358,8 @@ function onOpen() {
     SpreadsheetApp.getUi()
       .createMenu('RM Checklist')
       .addItem('Sync & Sort Summary Sheet', 'menuSyncAndSortSummarySheet')
+      .addItem('Import CSV to RMO Util Data', 'menuOpenImportCsvDialog')
+      .addItem('Clear RMO Util Data', 'menuClearUtilData')
       .addSeparator()
       .addItem('Reset All Accounts', 'menuResetAllManagements')
       .addToUi();
@@ -1048,6 +1402,86 @@ function menuSyncAndSortSummarySheet() {
     ss.toast('Summary sheet synchronized and sorted from RMO Util Data (' + result.count + ' active accounts).', 'Sync Complete', 4);
   } else {
     SpreadsheetApp.getUi().alert('Sync error: ' + result.error);
+  }
+}
+
+/**
+ * Menu action: Opens the CSV import modal dialog inside Google Sheets.
+ */
+function menuOpenImportCsvDialog() {
+  var html = [
+    '<!DOCTYPE html><html><head><base target="_top"><style>',
+    'body{font-family:Arial,sans-serif;margin:0;padding:18px;color:#0f172a;font-size:13px;}',
+    '.field{margin-bottom:14px;}',
+    '.label{display:block;font-weight:700;margin-bottom:6px;font-size:12px;color:#334155;text-transform:uppercase;}',
+    'input[type=file]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;box-sizing:border-box;}',
+    '.check{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;}',
+    '.msg{display:none;padding:9px 11px;border-radius:6px;margin-top:10px;font-size:12px;line-height:1.4;}',
+    '.msg.err{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}',
+    '.msg.ok{display:block;background:#dcfce7;color:#15803d;border:1px solid #86efac;}',
+    '.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}',
+    'button{padding:8px 15px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;}',
+    'button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}',
+    'button:disabled{opacity:.55;cursor:not-allowed;}',
+    '</style></head><body>',
+    '<div class="field"><span class="label">Select CSV File</span>',
+    '<input type="file" id="csvFile" accept=".csv,text/csv"></div>',
+    '<label class="check"><input type="checkbox" id="clearFirst" checked> Clear existing RMO Util Data rows first (keeps Row 1 headers)</label>',
+    '<label class="check"><input type="checkbox" id="syncAfter" checked> Sync &amp; sort Summary sheet after import</label>',
+    '<div id="statusMsg" class="msg"></div>',
+    '<div class="actions">',
+    '<button type="button" onclick="google.script.host.close()">Cancel</button>',
+    '<button type="button" id="importBtn" class="primary" onclick="runImport()">Import CSV</button>',
+    '</div>',
+    '<script>',
+    'function showMsg(text, ok){var el=document.getElementById("statusMsg");el.className="msg "+(ok?"ok":"err");el.textContent=text;}',
+    'function runImport(){',
+    'var fileInput=document.getElementById("csvFile");',
+    'var file=fileInput.files&&fileInput.files[0];',
+    'if(!file){showMsg("Please select a CSV file.",false);return;}',
+    'var btn=document.getElementById("importBtn");btn.disabled=true;btn.textContent="Importing...";',
+    'var reader=new FileReader();',
+    'reader.onload=function(e){',
+    'var clearFirst=document.getElementById("clearFirst").checked;',
+    'var syncAfter=document.getElementById("syncAfter").checked;',
+    'google.script.run.withSuccessHandler(function(res){',
+    'var note="Imported "+res.importedCount+" rows (matched "+res.matchedHeaders.length+" columns).";',
+    'if(res.unmatchedHeaders&&res.unmatchedHeaders.length){note+=" Skipped unmatched CSV columns: "+res.unmatchedHeaders.join(", ");}',
+    'showMsg(note,true);btn.textContent="Done";',
+    'setTimeout(function(){google.script.host.close();},1400);',
+    '}).withFailureHandler(function(err){',
+    'btn.disabled=false;btn.textContent="Import CSV";showMsg(err.message||"Import failed.",false);',
+    '}).importCsvToUtilData(e.target.result,clearFirst,syncAfter);',
+    '};',
+    'reader.onerror=function(){btn.disabled=false;btn.textContent="Import CSV";showMsg("Could not read the selected file.",false);};',
+    'reader.readAsText(file);',
+    '}',
+    '</script></body></html>'
+  ].join('');
+
+  SpreadsheetApp.getUi().showModalDialog(
+    HtmlService.createHtmlOutput(html).setWidth(460).setHeight(290),
+    'Import CSV to RMO Util Data'
+  );
+}
+
+/**
+ * Menu action: Clears all data rows in 'RMO Util Data' while preserving Row 1 headers.
+ */
+function menuClearUtilData() {
+  var ui = SpreadsheetApp.getUi();
+  var resp = ui.alert(
+    'Clear RMO Util Data',
+    'Are you sure you want to clear all data rows in "RMO Util Data"? Row 1 headers will be preserved, and the Summary sheet will be synced.',
+    ui.ButtonSet.YES_NO
+  );
+  if (resp === ui.Button.YES) {
+    var result = clearUtilDataRows(SpreadsheetApp.getActiveSpreadsheet());
+    SpreadsheetApp.getActiveSpreadsheet().toast(
+      'Cleared ' + result.clearedRows + ' data rows from RMO Util Data and synced Summary.',
+      'Clear Complete',
+      4
+    );
   }
 }
 

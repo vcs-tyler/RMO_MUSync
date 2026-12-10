@@ -30,7 +30,7 @@ Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks
 - *(Other columns present in sheet: `REC#` Col A, `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
 
 ### `Retired MGMTs` (Exclusion List)
-- `getRetiredMgmtSet()` reads Col A (`Retired`) and automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`.
+- `getRetiredColumnMap()` resolves `Retired` (Col A) and `Month Retired` (Col B). `getRetiredMgmtSet()` automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`. Kept sorted by `Month Retired` **Oldest $\rightarrow$ Newest** (e.g., `JUN23` $\rightarrow$ `JAN27`).
 
 ### `Summary` (Monthly Tracking Sheet)
 Header-resolved columns in `getSummaryColumnMap()`:
@@ -58,9 +58,13 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
    - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status`, removing conflicting conditional formatting on `Status`/`Updated`/`To Be Updated`, and applying matching cell fills), and initializes brand-new accounts cleanly in their sorted row position.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
-   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Reset All Accounts`).
+   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
+   - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary`. `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
-4. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
+4. **Account Rename & Retire (`renamePropertyAccount`, `retirePropertyAccount`)**:
+   - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data` and updates `Summary` to preserve progress.
+   - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2` display month (e.g., `JAN27`, not the formula) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest, and re-syncs `Summary`.
+5. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
    - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
 
 ---
@@ -76,6 +80,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
+  - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, backed by confirmation/edit modals.
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
   - Footer bar: inline `Reset` (enabled when selections exist), `Save` (enabled when unsaved changes exist), and `Complete` / `Completed` (always clickable, auto-saves directly to `Summary`).
   - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.

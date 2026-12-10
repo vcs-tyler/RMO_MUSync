@@ -461,7 +461,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-bottom: 16px;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .prop-title {
@@ -469,6 +478,43 @@
       font-weight: 800;
       color: #0f172a;
       letter-spacing: -0.3px;
+    }
+
+    .title-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-card-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-card-icon:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-card-icon.edit:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+
+    .btn-card-icon.retire:hover:not(:disabled) {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
     }
 
     .header-badges {
@@ -1086,6 +1132,45 @@
     </div>
   </div>
 
+  <!-- Rename Account Modal -->
+  <div id="rename-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3 class="modal-title">Rename Account</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        <div class="settings-field">
+          <label class="filter-label" for="rename-new-name">Account Name (RMO Util Data &amp; Summary)</label>
+          <input type="text" id="rename-new-name" class="settings-input" style="text-transform: uppercase;"
+            onkeydown="if (event.key === 'Enter') confirmRenameAccount();">
+        </div>
+        <div class="settings-help">
+          Updates every matching row in <strong>RMO Util Data</strong> and preserves existing progress on <strong>Summary</strong>. Saved in UPPERCASE.
+        </div>
+        <div id="rename-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeRenameModal()">Cancel</button>
+        <button type="button" id="btn-confirm-rename" class="btn-modal-primary" onclick="confirmRenameAccount()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retire Account Modal -->
+  <div id="retire-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3 class="modal-title">Retire Account?</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        Move <strong id="retire-account-name"></strong> to <strong>Retired MGMTs</strong> using the current Month from
+        <strong>Summary</strong>? It will be removed from the active checklist and Summary sheet, while historical rows remain in
+        <strong>RMO Util Data</strong>.
+        <div id="retire-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeRetireModal()">Cancel</button>
+        <button type="button" id="btn-confirm-retire" class="btn-modal-confirm" onclick="confirmRetireAccount()">Retire Account</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let appData = [];
     let currentStatusTab = 'all';
@@ -1515,7 +1600,39 @@
 
         card.innerHTML = `
           <div class="card-header">
-            <span class="prop-title">${escapeHtml(item.propertyMgmt)}</span>
+            <div class="card-title-group">
+              <span class="prop-title">${escapeHtml(item.propertyMgmt)}</span>
+              <span class="title-actions">
+                <button
+                  type="button"
+                  class="btn-card-icon edit"
+                  aria-label="Rename ${escapeHtml(item.propertyMgmt)}"
+                  title="Rename account"
+                  ${item.isSaving ? 'disabled' : ''}
+                  onclick="openRenameModal('${escapeJs(item.propertyMgmt)}')"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="btn-card-icon retire"
+                  aria-label="Retire ${escapeHtml(item.propertyMgmt)}"
+                  title="Retire account"
+                  ${item.isSaving ? 'disabled' : ''}
+                  onclick="openRetireModal('${escapeJs(item.propertyMgmt)}')"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                </button>
+              </span>
+            </div>
             <div class="header-badges">
               ${statusBadgeHtml}
               <span class="badge-date">Earliest Prd: ${escapeHtml(String(item.earliestPrdDate))}</span>
@@ -1781,6 +1898,114 @@
           errBox.style.display = 'block';
         })
         .saveDatabaseUrl(url);
+    }
+
+    let renameTargetAccount = '';
+    let retireTargetAccount = '';
+
+    /* Rename Account Modal */
+    function openRenameModal(propertyName) {
+      renameTargetAccount = propertyName;
+      const input = document.getElementById('rename-new-name');
+      const errBox = document.getElementById('rename-error');
+      const btn = document.getElementById('btn-confirm-rename');
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = false;
+      btn.innerText = 'Save';
+      input.value = propertyName;
+
+      document.getElementById('rename-modal').classList.add('open');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 30);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('rename-modal').classList.remove('open');
+      renameTargetAccount = '';
+    }
+
+    function confirmRenameAccount() {
+      const input = document.getElementById('rename-new-name');
+      const errBox = document.getElementById('rename-error');
+      const btn = document.getElementById('btn-confirm-rename');
+      const newName = input.value.trim().toUpperCase();
+
+      if (!newName) {
+        errBox.innerText = 'Account name cannot be empty.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.innerText = 'Save';
+          closeRenameModal();
+          showSyncToast(`Renamed ${res.oldName} to ${res.newName}`);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.innerText = 'Save';
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .renamePropertyAccount(renameTargetAccount, newName);
+    }
+
+    /* Retire Account Modal */
+    function openRetireModal(propertyName) {
+      retireTargetAccount = propertyName;
+      const errBox = document.getElementById('retire-error');
+      const btn = document.getElementById('btn-confirm-retire');
+
+      document.getElementById('retire-account-name').innerText = propertyName;
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = false;
+      btn.innerText = 'Retire Account';
+
+      document.getElementById('retire-modal').classList.add('open');
+    }
+
+    function closeRetireModal() {
+      document.getElementById('retire-modal').classList.remove('open');
+      retireTargetAccount = '';
+    }
+
+    function confirmRetireAccount() {
+      const errBox = document.getElementById('retire-error');
+      const btn = document.getElementById('btn-confirm-retire');
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = true;
+      btn.innerText = 'Retiring...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.innerText = 'Retire Account';
+          closeRetireModal();
+          showSyncToast(`Retired ${res.propertyMgmt} (${res.monthRetired})`);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.innerText = 'Retire Account';
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .retirePropertyAccount(retireTargetAccount);
     }
 
     function escapeHtml(str) {
