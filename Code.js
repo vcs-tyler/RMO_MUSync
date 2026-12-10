@@ -62,6 +62,50 @@ function computeSummaryStatus(updatedCount, toBeUpdatedCount, totalOptions, isCo
 }
 
 /**
+ * Removes conditional formatting rules on Summary that strictly target Status, Updated, or To Be Updated.
+ */
+function removeTrackingConditionalFormatting(summarySheet, sumColMap) {
+  var rules = summarySheet.getConditionalFormatRules();
+  if (!rules || rules.length === 0) return;
+
+  var trackedCols = [sumColMap.status, sumColMap.updated, sumColMap.toBeUpdated];
+  var keptRules = rules.filter(function(rule) {
+    var ranges = rule.getRanges();
+    if (!ranges || ranges.length === 0) return true;
+    var allTracked = ranges.every(function(r) {
+      var startCol = r.getColumn();
+      var endCol = startCol + r.getNumColumns() - 1;
+      for (var c = startCol; c <= endCol; c++) {
+        if (trackedCols.indexOf(c) === -1) return false;
+      }
+      return true;
+    });
+    return !allTracked;
+  });
+
+  if (keptRules.length !== rules.length) {
+    summarySheet.setConditionalFormatRules(keptRules);
+  }
+}
+
+/**
+ * Applies background fill colors for Status, Updated, and To Be Updated on a single Summary row.
+ */
+function applySummaryRowFormatting(summarySheet, sumColMap, rowIndex, statusStr, updatedStr, toBeUpdatedStr) {
+  var statusCell = summarySheet.getRange(rowIndex, sumColMap.status);
+  statusCell.setValue(statusStr);
+  statusCell.setBackground(getStatusBackgroundColor(statusStr));
+
+  var updatedCell = summarySheet.getRange(rowIndex, sumColMap.updated);
+  updatedCell.setValue(updatedStr);
+  updatedCell.setBackground(updatedStr ? STATUS_CELL_COLORS.completed : null);
+
+  var toBeUpdatedCell = summarySheet.getRange(rowIndex, sumColMap.toBeUpdated);
+  toBeUpdatedCell.setValue(toBeUpdatedStr);
+  toBeUpdatedCell.setBackground(toBeUpdatedStr ? STATUS_CELL_COLORS.toBeUpdated : null);
+}
+
+/**
  * Opens a spreadsheet from a Google Sheets URL or spreadsheet ID.
  */
 function openSpreadsheetByUrlOrId(urlOrId) {
@@ -682,6 +726,9 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
   // Clear and write Summary tracking columns while leaving the Month column untouched (preserves A2 date format)
   var clearRowCount = Math.max(lastRowSummary - 1, mergedList.length, 1);
   var trackingCols = [sumColMap.propertyMgmt, sumColMap.status, sumColMap.updated, sumColMap.toBeUpdated];
+  var formattedCols = [sumColMap.status, sumColMap.updated, sumColMap.toBeUpdated];
+
+  removeTrackingConditionalFormatting(summarySheet, sumColMap);
 
   if (lastRowSummary >= 2) {
     trackingCols.forEach(function(colIdx) {
@@ -689,9 +736,11 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
         summarySheet.getRange(2, colIdx, clearRowCount, 1).clearContent();
       }
     });
-    if (sumColMap.status > 0) {
-      summarySheet.getRange(2, sumColMap.status, clearRowCount, 1).setBackground(null);
-    }
+    formattedCols.forEach(function(colIdx) {
+      if (colIdx > 0) {
+        summarySheet.getRange(2, colIdx, clearRowCount, 1).setBackground(null);
+      }
+    });
   }
 
   if (mergedList.length > 0) {
@@ -707,6 +756,15 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
         return [item.propertyMgmt, item.status || '', item.updated || '', item.toBeUpdated || ''];
       });
       summarySheet.getRange(2, 2, batchRows.length, 4).setValues(batchRows);
+
+      var batchBgs = mergedList.map(function(item) {
+        return [
+          getStatusBackgroundColor(item.status),
+          item.updated ? STATUS_CELL_COLORS.completed : null,
+          item.toBeUpdated ? STATUS_CELL_COLORS.toBeUpdated : null
+        ];
+      });
+      summarySheet.getRange(2, 3, batchBgs.length, 3).setBackgrounds(batchBgs);
     } else {
       summarySheet.getRange(2, sumColMap.propertyMgmt, mergedList.length, 1).setValues(
         mergedList.map(function(item) { return [item.propertyMgmt]; })
@@ -720,13 +778,22 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
       summarySheet.getRange(2, sumColMap.toBeUpdated, mergedList.length, 1).setValues(
         mergedList.map(function(item) { return [item.toBeUpdated || '']; })
       );
-    }
 
-    if (sumColMap.status > 0) {
-      var statusBackgrounds = mergedList.map(function(item) {
-        return [getStatusBackgroundColor(item.status)];
-      });
-      summarySheet.getRange(2, sumColMap.status, mergedList.length, 1).setBackgrounds(statusBackgrounds);
+      if (sumColMap.status > 0) {
+        summarySheet.getRange(2, sumColMap.status, mergedList.length, 1).setBackgrounds(
+          mergedList.map(function(item) { return [getStatusBackgroundColor(item.status)]; })
+        );
+      }
+      if (sumColMap.updated > 0) {
+        summarySheet.getRange(2, sumColMap.updated, mergedList.length, 1).setBackgrounds(
+          mergedList.map(function(item) { return [item.updated ? STATUS_CELL_COLORS.completed : null]; })
+        );
+      }
+      if (sumColMap.toBeUpdated > 0) {
+        summarySheet.getRange(2, sumColMap.toBeUpdated, mergedList.length, 1).setBackgrounds(
+          mergedList.map(function(item) { return [item.toBeUpdated ? STATUS_CELL_COLORS.toBeUpdated : null]; })
+        );
+      }
     }
   }
 
@@ -871,11 +938,8 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
     ''
   );
 
-  var statusCell = summarySheet.getRange(rowIndex, sumColMap.status);
-  statusCell.setValue(statusStr);
-  statusCell.setBackground(getStatusBackgroundColor(statusStr));
-  summarySheet.getRange(rowIndex, sumColMap.updated).setValue(updatedStr);
-  summarySheet.getRange(rowIndex, sumColMap.toBeUpdated).setValue(toBeUpdatedStr);
+  removeTrackingConditionalFormatting(summarySheet, sumColMap);
+  applySummaryRowFormatting(summarySheet, sumColMap, rowIndex, statusStr, updatedStr, toBeUpdatedStr);
 
   return {
     success: true,
@@ -922,11 +986,9 @@ function resetSingleManagement(propertyName) {
 
   var sumColMap = getSummaryColumnMap(summarySheet);
   var sumRowIdx = findOrCreateSummaryRow(summarySheet, sumColMap, propertyName);
-  var statusCell = summarySheet.getRange(sumRowIdx, sumColMap.status);
-  statusCell.setValue('To Be Updated');
-  statusCell.setBackground(getStatusBackgroundColor('To Be Updated'));
-  summarySheet.getRange(sumRowIdx, sumColMap.updated).setValue('');
-  summarySheet.getRange(sumRowIdx, sumColMap.toBeUpdated).setValue(uniqueOpts.join(', '));
+  var toBeUpdatedStr = uniqueOpts.join(', ');
+  removeTrackingConditionalFormatting(summarySheet, sumColMap);
+  applySummaryRowFormatting(summarySheet, sumColMap, sumRowIdx, 'To Be Updated', '', toBeUpdatedStr);
 
   return {
     success: true,

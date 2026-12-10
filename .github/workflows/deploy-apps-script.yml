@@ -1,0 +1,69 @@
+name: Deploy Apps Script Web App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Code.js'
+      - 'Index.html'
+      - 'appsscript.json'
+      - '.claspignore'
+      - '.github/workflows/deploy-apps-script.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@2.4.2
+
+      - name: Configure clasp credentials and project
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          APPS_SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "Error: CLASPRC_JSON repository secret is not set."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+          if [ ! -f .clasp.json ]; then
+            if [ -z "$APPS_SCRIPT_ID" ]; then
+              echo "Error: Neither .clasp.json nor APPS_SCRIPT_ID secret is configured."
+              exit 1
+            fi
+            node -e "const fs=require('fs');fs.writeFileSync('.clasp.json', JSON.stringify({scriptId: process.env.APPS_SCRIPT_ID, rootDir: '.'}, null, 2));"
+          fi
+
+      - name: Push Code.js and Index.html to Apps Script
+        run: |
+          if [ ! -f appsscript.json ]; then
+            mkdir -p /tmp/local_src
+            cp Code.js Index.html /tmp/local_src/
+            clasp pull
+            cp /tmp/local_src/Code.js /tmp/local_src/Index.html .
+          fi
+          clasp push --force
+
+      - name: Update Web App deployment
+        env:
+          DEPLOYMENT_ID: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [ -n "$DEPLOYMENT_ID" ]; then
+            clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub $SHORT_SHA"
+          else
+            clasp deploy --description "GitHub $SHORT_SHA"
+          fi

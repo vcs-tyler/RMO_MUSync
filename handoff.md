@@ -37,8 +37,8 @@ Header-resolved columns in `getSummaryColumnMap()`:
 - `Month` (Col A) — Cell `A2` holds the native formatted month date (e.g., `Dec26`). `syncAndSortSummarySheet()` intentionally skips clearing/writing the `Month` column so `A2` formatting/value is preserved untouched.
 - `Property Mgmt` (Col B)
 - `Status` (Col C) — `"To Be Updated"` (`#f4cccc`), `"Partially Completed"` (`#fce5cd`), or `"Completed"` (`#d9ead3`)
-- `Updated` (Col D) — Comma-separated completed utility chips
-- `To Be Updated` (Col E) — Comma-separated pending utility chips
+- `Updated` (Col D) — Comma-separated completed utility chips (`#d9ead3` when non-empty)
+- `To Be Updated` (Col E) — Comma-separated pending utility chips (`#f4cccc` when non-empty)
 
 ---
 
@@ -56,7 +56,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - Formats `eleCompanies` and `gas` as A–Z comma-separated lists.
 2. **Dynamic Sync & Dual Sorting (`syncAndSortSummarySheet`, `getSheetData`)**:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
-   - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status` and applying matching cell fills), and initializes brand-new accounts cleanly in their sorted row position.
+   - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status`, removing conflicting conditional formatting on `Status`/`Updated`/`To Be Updated`, and applying matching cell fills), and initializes brand-new accounts cleanly in their sorted row position.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
    - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Reset All Accounts`).
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
@@ -84,5 +84,5 @@ Header-resolved columns in `getSummaryColumnMap()`:
 
 ## 5. Deployment & Workflow Notes
 
-- **Apps Script Deployment:** This folder is not currently wired to `clasp`; after modifying `Code.js` or `Index.html`, copy updates into the Google Apps Script editor, Save, and deploy a **New version** under **Deploy > Manage deployments** (executed as owner). Team members access it as a Chrome/Edge standalone window shortcut pointing to the `/exec` URL.
-- **Git Status at Handoff:** Commit `2927ab0` is pushed to `origin/main` (`https://github.com/vcs-tyler/RMO_MUSync.git`). Once you move this folder to its new location and open it as its own workspace in Antigravity, check `git status` to decide whether to keep `handoff.md` untracked, add it to `.gitignore`, or commit it.
+- **Apps Script Automated Deployment (`.github/workflows/deploy-apps-script.yml`):** Pushing changes on `main` to `Code.js` (mapped to `Code` in Apps Script), `Index.html`, or `appsscript.json` triggers `@google/clasp` (`clasp push --force` + `clasp deploy --deploymentId ...`) to update the existing Web App `/exec` deployment in-place. Requires GitHub repository secrets `CLASPRC_JSON`, `APPS_SCRIPT_ID`, and `APPS_SCRIPT_DEPLOYMENT_ID` (plus enabling the Google Apps Script API at `https://script.google.com/home/usersettings`).
+- **Git Repository:** Tracked on `origin/main` (`https://github.com/vcs-tyler/RMO_MUSync.git`), with `.claspignore` limiting `clasp` pushes to `Code.js`, `Index.html`, and `appsscript.json`.
