@@ -28,6 +28,39 @@ var RETIRED_SHEET_NAME = 'Retired MGMTs';
 var SUMMARY_SHEET_NAME = 'Summary';
 var DB_URL_PROP_KEY = 'DATABASE_SPREADSHEET_URL';
 
+var STATUS_CELL_COLORS = {
+  toBeUpdated: '#f4cccc',
+  partiallyCompleted: '#fce5cd',
+  completed: '#d9ead3'
+};
+
+/**
+ * Returns the Google Sheets background hex color for a Summary Status value.
+ */
+function getStatusBackgroundColor(statusStr) {
+  var normalized = String(statusStr || '').trim().toLowerCase();
+  if (normalized === 'completed') return STATUS_CELL_COLORS.completed;
+  if (normalized === 'partially completed') return STATUS_CELL_COLORS.partiallyCompleted;
+  if (normalized === 'to be updated') return STATUS_CELL_COLORS.toBeUpdated;
+  return null;
+}
+
+/**
+ * Computes the canonical Summary Status string from updated/pending counts.
+ */
+function computeSummaryStatus(updatedCount, toBeUpdatedCount, totalOptions, isCompletedFlag, existingStatus) {
+  if (isCompletedFlag || (toBeUpdatedCount === 0 && updatedCount > 0)) {
+    return 'Completed';
+  }
+  if (updatedCount > 0) {
+    return 'Partially Completed';
+  }
+  if (totalOptions === 0 && String(existingStatus || '').trim().toLowerCase() === 'completed') {
+    return 'Completed';
+  }
+  return 'To Be Updated';
+}
+
 /**
  * Opens a spreadsheet from a Google Sheets URL or spreadsheet ID.
  */
@@ -625,20 +658,15 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
 
       finalUpdated = updatedList.join(', ');
       finalToBeUpdated = toBeUpdatedList.join(', ');
-
-      if (acct.allOptions.length > 0) {
-        if (toBeUpdatedList.length === 0 && updatedList.length > 0) {
-          finalStatus = 'Completed';
-        } else if (updatedList.length > 0) {
-          finalStatus = 'Partially Completed';
-        } else {
-          finalStatus = '';
-        }
-      } else {
-        finalStatus = (existing.status.toLowerCase() === 'completed') ? 'Completed' : '';
-      }
+      finalStatus = computeSummaryStatus(
+        updatedList.length,
+        toBeUpdatedList.length,
+        acct.allOptions.length,
+        false,
+        existing.status
+      );
     } else {
-      finalStatus = '';
+      finalStatus = 'To Be Updated';
       finalUpdated = '';
       finalToBeUpdated = acct.allOptions.join(', ');
     }
@@ -661,6 +689,9 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
         summarySheet.getRange(2, colIdx, clearRowCount, 1).clearContent();
       }
     });
+    if (sumColMap.status > 0) {
+      summarySheet.getRange(2, sumColMap.status, clearRowCount, 1).setBackground(null);
+    }
   }
 
   if (mergedList.length > 0) {
@@ -689,6 +720,13 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
       summarySheet.getRange(2, sumColMap.toBeUpdated, mergedList.length, 1).setValues(
         mergedList.map(function(item) { return [item.toBeUpdated || '']; })
       );
+    }
+
+    if (sumColMap.status > 0) {
+      var statusBackgrounds = mergedList.map(function(item) {
+        return [getStatusBackgroundColor(item.status)];
+      });
+      summarySheet.getRange(2, sumColMap.status, mergedList.length, 1).setBackgrounds(statusBackgrounds);
     }
   }
 
@@ -747,7 +785,7 @@ function getSheetData() {
     } else {
       toBeUpdatedItems = acct.allOptions.slice();
       updatedItems = [];
-      status = '';
+      status = 'To Be Updated';
     }
 
     var isCompleted = status.toLowerCase() === 'completed' || (toBeUpdatedItems.length === 0 && updatedItems.length > 0);
@@ -825,16 +863,17 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
   var updatedStr = (updatedItems && updatedItems.length > 0) ? updatedItems.join(', ') : '';
   var toBeUpdatedStr = (toBeUpdatedItems && toBeUpdatedItems.length > 0) ? toBeUpdatedItems.join(', ') : '';
 
-  var statusStr = '';
-  if (isCompleted || (toBeUpdatedItems.length === 0 && updatedItems.length > 0)) {
-    statusStr = 'Completed';
-  } else if (updatedItems.length > 0) {
-    statusStr = 'Partially Completed';
-  } else {
-    statusStr = '';
-  }
+  var statusStr = computeSummaryStatus(
+    updatedItems.length,
+    toBeUpdatedItems.length,
+    updatedItems.length + toBeUpdatedItems.length,
+    isCompleted,
+    ''
+  );
 
-  summarySheet.getRange(rowIndex, sumColMap.status).setValue(statusStr);
+  var statusCell = summarySheet.getRange(rowIndex, sumColMap.status);
+  statusCell.setValue(statusStr);
+  statusCell.setBackground(getStatusBackgroundColor(statusStr));
   summarySheet.getRange(rowIndex, sumColMap.updated).setValue(updatedStr);
   summarySheet.getRange(rowIndex, sumColMap.toBeUpdated).setValue(toBeUpdatedStr);
 
@@ -851,7 +890,7 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
  * Resets all active property rows in 'Summary' to their default initial state:
  * - All utility options placed into 'To Be Updated'
  * - 'Updated' cleared
- * - 'Status' cleared
+ * - 'Status' set to 'To Be Updated'
  * - Dynamically ordered by Earliest Prd By Date ascending and Property Mgmt A-Z.
  */
 function resetAllManagements() {
@@ -883,13 +922,15 @@ function resetSingleManagement(propertyName) {
 
   var sumColMap = getSummaryColumnMap(summarySheet);
   var sumRowIdx = findOrCreateSummaryRow(summarySheet, sumColMap, propertyName);
-  summarySheet.getRange(sumRowIdx, sumColMap.status).setValue('');
+  var statusCell = summarySheet.getRange(sumRowIdx, sumColMap.status);
+  statusCell.setValue('To Be Updated');
+  statusCell.setBackground(getStatusBackgroundColor('To Be Updated'));
   summarySheet.getRange(sumRowIdx, sumColMap.updated).setValue('');
   summarySheet.getRange(sumRowIdx, sumColMap.toBeUpdated).setValue(uniqueOpts.join(', '));
 
   return {
     success: true,
-    status: '',
+    status: 'To Be Updated',
     updated: [],
     toBeUpdated: uniqueOpts
   };
@@ -955,7 +996,7 @@ function menuResetAllManagements() {
   var ui = SpreadsheetApp.getUi();
   var resp = ui.alert(
     'Reset All Accounts',
-    'Are you sure you want to reset all accounts on the Summary sheet? All utilities will move back to "To Be Updated", and Status will be cleared.',
+    'Are you sure you want to reset all accounts on the Summary sheet? All utilities will move back to "To Be Updated", and Status will be set to "To Be Updated".',
     ui.ButtonSet.YES_NO
   );
   if (resp === ui.Button.YES) {
