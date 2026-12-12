@@ -374,31 +374,80 @@ function getRetiredColumnMap(retiredSheet) {
 }
 
 /**
- * Parses a Month Retired label (e.g. "NOV23", "JAN27") into a YYYYMM integer for Oldest -> Newest sorting.
+ * Normalizes a Date object or month label (e.g. "Nov23", "JAN27", "12/1/2026")
+ * into a local Date representing the 1st of that month (e.g. 01/01/2027).
  */
-function parseMonthRetiredSortKey(val) {
-  var s = String(val || '').trim().toUpperCase();
-  if (!s) return 999999;
+function normalizeMonthStartDate(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return new Date(val.getFullYear(), val.getMonth(), 1);
+  }
+
+  var s = String(val || '').trim();
+  if (!s) return null;
 
   var months = {
-    JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
-    JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12
+    JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+    JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
   };
 
-  var m = s.match(/^([A-Z]{3})\s*[-/]?\s*(\d{2,4})$/);
-  if (m && months[m[1]]) {
+  var m = s.toUpperCase().match(/^([A-Z]{3})\s*[-/]?\s*(\d{2,4})$/);
+  if (m && months[m[1]] !== undefined) {
     var yr = parseInt(m[2], 10);
     if (yr < 100) yr += 2000;
-    return yr * 100 + months[m[1]];
+    return new Date(yr, months[m[1]], 1);
+  }
+
+  var numericMatch = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);
+  if (numericMatch) {
+    var monthNum = parseInt(numericMatch[1], 10) - 1;
+    var yearNum = parseInt(numericMatch[3], 10);
+    if (yearNum < 100) yearNum += 2000;
+    if (monthNum >= 0 && monthNum <= 11) {
+      return new Date(yearNum, monthNum, 1);
+    }
   }
 
   var parsed = Date.parse(s);
   if (!isNaN(parsed)) {
     var d = new Date(parsed);
-    return d.getFullYear() * 100 + (d.getMonth() + 1);
+    return new Date(d.getFullYear(), d.getMonth(), 1);
   }
 
+  return null;
+}
+
+/**
+ * Parses a Month Retired cell value into a YYYYMM integer for Oldest -> Newest sorting.
+ */
+function parseMonthRetiredSortKey(val) {
+  var d = normalizeMonthStartDate(val);
+  if (d) {
+    return d.getFullYear() * 100 + (d.getMonth() + 1);
+  }
   return 999999;
+}
+
+/**
+ * Resolves the date number format used on Month Retired (defaults to 'mmmyy').
+ */
+function resolveRetiredMonthNumberFormat(summarySheet, retiredSheet, retColMap) {
+  var existingFmt = '';
+  if (retiredSheet && retiredSheet.getLastRow() >= 2) {
+    existingFmt = String(retiredSheet.getRange(2, retColMap.monthRetired).getNumberFormat() || '').trim();
+  }
+  if (existingFmt && existingFmt !== 'General' && existingFmt !== '@' && existingFmt !== '0.###############') {
+    return existingFmt;
+  }
+
+  if (summarySheet) {
+    var sumColMap = getSummaryColumnMap(summarySheet);
+    var sumFmt = String(summarySheet.getRange(2, sumColMap.month).getNumberFormat() || '').trim();
+    if (sumFmt && sumFmt !== 'General' && sumFmt !== '@' && sumFmt !== '0.###############') {
+      return sumFmt;
+    }
+  }
+
+  return 'mmmyy';
 }
 
 /**
@@ -1138,8 +1187,71 @@ function renamePropertyAccount(oldName, newName) {
 }
 
 /**
- * Retires an account by adding it (UPPERCASE) and the Summary Month value (e.g. "JAN27")
- * to 'Retired MGMTs', sorting Oldest -> Newest, and re-syncing 'Summary'.
+ * Sorts and writes 'Retired MGMTs' rows by Month Retired Oldest -> Newest (then Name A-Z),
+ * preserving real Date values formatted with 'mmmyy' (e.g., 01/01/2027 displayed as Jan27).
+ */
+function writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, originalRowCount) {
+  var summarySheet = getSummarySheet(ss);
+  var monthFormat = resolveRetiredMonthNumberFormat(summarySheet, retiredSheet, retColMap);
+
+  rows.sort(function(a, b) {
+    var keyA = parseMonthRetiredSortKey(a[retColMap.monthRetired - 1]);
+    var keyB = parseMonthRetiredSortKey(b[retColMap.monthRetired - 1]);
+    if (keyA !== keyB) return keyA - keyB;
+    return naturalSort(a[retColMap.retired - 1], b[retColMap.retired - 1]);
+  });
+
+  if (originalRowCount > 0) {
+    retiredSheet.getRange(2, 1, originalRowCount, width).clearContent();
+  }
+  if (rows.length > 0) {
+    retiredSheet.getRange(2, 1, rows.length, width).setValues(rows);
+    retiredSheet.getRange(2, retColMap.monthRetired, rows.length, 1).setNumberFormat(monthFormat);
+  }
+}
+
+/**
+ * Sorts 'Retired MGMTs' in-place by Month Retired Oldest -> Newest and normalizes Month dates.
+ */
+function sortRetiredMgmtSheet(ss) {
+  ss = ss || getTargetSpreadsheet();
+  var retiredSheet = getRetiredSheet(ss);
+  if (!retiredSheet) {
+    return { success: false, error: 'Sheet "' + RETIRED_SHEET_NAME + '" not found.' };
+  }
+
+  var lastRow = retiredSheet.getLastRow();
+  if (lastRow < 2) {
+    return { success: true, count: 0 };
+  }
+
+  var retColMap = getRetiredColumnMap(retiredSheet);
+  var width = Math.max(retiredSheet.getLastColumn(), retColMap.retired, retColMap.monthRetired, 2);
+  var existingRows = retiredSheet.getRange(2, 1, lastRow - 1, width).getValues();
+  var rows = [];
+
+  for (var i = 0; i < existingRows.length; i++) {
+    var row = existingRows[i];
+    var name = String(row[retColMap.retired - 1] || '').trim().toUpperCase();
+    var rawMonth = row[retColMap.monthRetired - 1];
+    if (!name && (rawMonth === '' || rawMonth === null || rawMonth === undefined)) continue;
+
+    row[retColMap.retired - 1] = name;
+    var normalizedDate = normalizeMonthStartDate(rawMonth);
+    if (normalizedDate) {
+      row[retColMap.monthRetired - 1] = normalizedDate;
+    }
+    rows.push(row);
+  }
+
+  writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, lastRow - 1);
+  return { success: true, count: rows.length };
+}
+
+/**
+ * Retires an account by adding it (UPPERCASE) and the Summary Month value as the 1st of that month
+ * (Date value e.g. 01/01/2027 displayed as Jan27) to 'Retired MGMTs', sorting Oldest -> Newest,
+ * and re-syncing 'Summary'.
  */
 function retirePropertyAccount(propertyName) {
   var ss = getTargetSpreadsheet();
@@ -1154,13 +1266,16 @@ function retirePropertyAccount(propertyName) {
   }
 
   var summarySheet = getSummarySheet(ss);
-  var monthRetiredStr = '';
+  var monthRetiredDate = null;
   if (summarySheet) {
     var sumColMap = getSummaryColumnMap(summarySheet);
-    monthRetiredStr = String(summarySheet.getRange(2, sumColMap.month).getDisplayValue() || '').trim().toUpperCase();
+    var sumMonthCell = summarySheet.getRange(2, sumColMap.month);
+    monthRetiredDate = normalizeMonthStartDate(sumMonthCell.getValue()) ||
+                       normalizeMonthStartDate(sumMonthCell.getDisplayValue());
   }
-  if (!monthRetiredStr) {
-    monthRetiredStr = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'MMMyy').toUpperCase();
+  if (!monthRetiredDate) {
+    var now = new Date();
+    monthRetiredDate = new Date(now.getFullYear(), now.getMonth(), 1);
   }
 
   var retColMap = getRetiredColumnMap(retiredSheet);
@@ -1170,24 +1285,23 @@ function retirePropertyAccount(propertyName) {
   var alreadyExists = false;
 
   if (lastRow >= 2) {
-    var existingRows = retiredSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+    var existingRows = retiredSheet.getRange(2, 1, lastRow - 1, width).getValues();
     for (var i = 0; i < existingRows.length; i++) {
       var row = existingRows[i];
       var existingName = String(row[retColMap.retired - 1] || '').trim().toUpperCase();
-      var existingMonth = String(row[retColMap.monthRetired - 1] || '').trim().toUpperCase();
-      if (!existingName && !existingMonth) continue;
+      var rawMonth = row[retColMap.monthRetired - 1];
+      if (!existingName && (rawMonth === '' || rawMonth === null || rawMonth === undefined)) continue;
 
+      var normalizedExistingDate = normalizeMonthStartDate(rawMonth);
       if (existingName === acctName) {
         alreadyExists = true;
         row[retColMap.retired - 1] = acctName;
-        if (!existingMonth) {
-          row[retColMap.monthRetired - 1] = monthRetiredStr;
-        } else {
-          row[retColMap.monthRetired - 1] = existingMonth;
-        }
+        row[retColMap.monthRetired - 1] = normalizedExistingDate || monthRetiredDate;
       } else {
         row[retColMap.retired - 1] = existingName;
-        row[retColMap.monthRetired - 1] = existingMonth;
+        if (normalizedExistingDate) {
+          row[retColMap.monthRetired - 1] = normalizedExistingDate;
+        }
       }
       rows.push(row);
     }
@@ -1197,30 +1311,17 @@ function retirePropertyAccount(propertyName) {
     var newRow = [];
     for (var c = 0; c < width; c++) newRow.push('');
     newRow[retColMap.retired - 1] = acctName;
-    newRow[retColMap.monthRetired - 1] = monthRetiredStr;
+    newRow[retColMap.monthRetired - 1] = monthRetiredDate;
     rows.push(newRow);
   }
 
-  rows.sort(function(a, b) {
-    var keyA = parseMonthRetiredSortKey(a[retColMap.monthRetired - 1]);
-    var keyB = parseMonthRetiredSortKey(b[retColMap.monthRetired - 1]);
-    if (keyA !== keyB) return keyA - keyB;
-    return naturalSort(a[retColMap.retired - 1], b[retColMap.retired - 1]);
-  });
-
-  if (lastRow >= 2) {
-    retiredSheet.getRange(2, 1, lastRow - 1, width).clearContent();
-  }
-  if (rows.length > 0) {
-    retiredSheet.getRange(2, 1, rows.length, width).setValues(rows);
-  }
-
+  writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, Math.max(lastRow - 1, 0));
   syncAndSortSummarySheet(ss, false);
 
   return {
     success: true,
     propertyMgmt: acctName,
-    monthRetired: monthRetiredStr
+    monthRetired: Utilities.formatDate(monthRetiredDate, ss.getSpreadsheetTimeZone(), 'MMMyy')
   };
 }
 
@@ -1358,6 +1459,7 @@ function onOpen() {
     SpreadsheetApp.getUi()
       .createMenu('RM Checklist')
       .addItem('Sync & Sort Summary Sheet', 'menuSyncAndSortSummarySheet')
+      .addItem('Sort Retired MGMTs (Oldest -> Newest)', 'menuSortRetiredMGMTs')
       .addItem('Import CSV to RMO Util Data', 'menuOpenImportCsvDialog')
       .addItem('Clear RMO Util Data', 'menuClearUtilData')
       .addSeparator()
@@ -1397,11 +1499,25 @@ function onEdit(e) {
  */
 function menuSyncAndSortSummarySheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  sortRetiredMgmtSheet(ss);
   var result = syncAndSortSummarySheet(ss, false);
   if (result.success) {
     ss.toast('Summary sheet synchronized and sorted from RMO Util Data (' + result.count + ' active accounts).', 'Sync Complete', 4);
   } else {
     SpreadsheetApp.getUi().alert('Sync error: ' + result.error);
+  }
+}
+
+/**
+ * Menu action: Sorts Retired MGMTs by Month Retired Oldest -> Newest.
+ */
+function menuSortRetiredMGMTs() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var result = sortRetiredMgmtSheet(ss);
+  if (result.success) {
+    ss.toast('Sorted ' + result.count + ' retired accounts from Oldest to Newest.', 'Sort Complete', 4);
+  } else {
+    SpreadsheetApp.getUi().alert('Sort error: ' + result.error);
   }
 }
 

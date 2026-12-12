@@ -30,7 +30,7 @@ Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks
 - *(Other columns present in sheet: `REC#` Col A, `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
 
 ### `Retired MGMTs` (Exclusion List)
-- `getRetiredColumnMap()` resolves `Retired` (Col A) and `Month Retired` (Col B). `getRetiredMgmtSet()` automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`. Kept sorted by `Month Retired` **Oldest $\rightarrow$ Newest** (e.g., `JUN23` $\rightarrow$ `JAN27`).
+- `getRetiredColumnMap()` resolves `Retired` (Col A) and `Month Retired` (Col B). `getRetiredMgmtSet()` automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`. `Month Retired` stores real `Date` values normalized to the 1st of the month (e.g. `12/1/2026` formatted as `mmmyy` to display `Dec26`) and is sorted **Oldest $\rightarrow$ Newest** (e.g., `Jun23` $\rightarrow$ `Jan27`).
 
 ### `Summary` (Monthly Tracking Sheet)
 Header-resolved columns in `getSummaryColumnMap()`:
@@ -58,12 +58,12 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
    - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status`, removing conflicting conditional formatting on `Status`/`Updated`/`To Be Updated`, and applying matching cell fills), and initializes brand-new accounts cleanly in their sorted row position.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
-   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
+   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Sort Retired MGMTs (Oldest -> Newest)`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
    - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary`. `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
 4. **Account Rename & Retire (`renamePropertyAccount`, `retirePropertyAccount`)**:
    - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data` and updates `Summary` to preserve progress.
-   - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2` display month (e.g., `JAN27`, not the formula) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest, and re-syncs `Summary`.
+   - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2`'s evaluated month normalized to the 1st of that month as a real `Date` (`01/01/2027` formatted `mmmyy` to display `Jan27`) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest (`sortRetiredMgmtSheet`), and re-syncs `Summary`.
 5. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
    - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
 
