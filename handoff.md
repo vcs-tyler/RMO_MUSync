@@ -77,12 +77,12 @@ Header-resolved columns in `getSummaryColumnMap()`:
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
   - Global `Reset All Accounts` action with confirmation modal.
 - **Status Tabs (`All`, `To Be Updated`, `Partially Completed`, `Completed`):**
-  - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete** is clicked.
+  - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete All** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
   - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, backed by confirmation/edit modals.
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
-  - Footer bar: inline `Reset` (enabled when selections exist), `Save` (enabled when unsaved changes exist), and `Complete` / `Completed` (always clickable, auto-saves directly to `Summary`).
+  - Footer bar: inline `Reset` (enabled when selections exist), `Save` (enabled when unsaved changes exist), and `Complete All` (auto-saves directly to `Summary`; displays `Completed` and becomes disabled once completed, requiring `Reset` to clear selections).
   - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.
 
 ---

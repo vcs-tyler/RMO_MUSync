@@ -798,32 +798,26 @@
 
     .btn-complete {
       padding: 9px 20px;
-      border: none;
+      border: 1px solid var(--primary);
       border-radius: 8px;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       cursor: pointer;
       background-color: var(--primary);
       color: #ffffff;
-      transition: background-color 0.2s;
+      transition: all 0.15s ease;
     }
 
     .btn-complete:hover:not(:disabled) {
       background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
 
     .btn-complete:disabled {
-      background-color: #cbd5e1;
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
       color: #94a3b8;
       cursor: not-allowed;
-    }
-
-    .btn-complete.done {
-      background-color: var(--success);
-    }
-
-    .btn-complete.done:hover {
-      background-color: #15803d;
     }
 
     /* Reset Confirmation Modal */
@@ -1563,6 +1557,7 @@
         const isCardPartially = !isCardCompleted && updatedNum > 0;
         const canReset = updatedNum > 0 && !item.isSaving;
         const canSave = hasUnsaved && !item.isSaving;
+        const canCompleteAll = !isCardCompleted && !item.isSaving;
 
         const card = document.createElement('div');
         card.className = `card ${isCardCompleted ? 'completed' : ''}`;
@@ -1683,10 +1678,10 @@
               >${saveButtonText}</button>
               <button
                 type="button"
-                class="btn-complete ${isCardCompleted ? 'done' : ''}"
-                ${item.isSaving ? 'disabled' : ''}
-                onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', ${!isCardCompleted})"
-              >${isCardCompleted ? 'Completed' : 'Complete'}</button>
+                class="btn-complete"
+                ${canCompleteAll ? '' : 'disabled'}
+                onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', true)"
+              >${isCardCompleted ? 'Completed' : 'Complete All'}</button>
             </div>
           </div>
         `;
