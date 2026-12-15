@@ -1236,15 +1236,6 @@ function getSheetData() {
   var ss = getTargetSpreadsheet();
 
   // Dynamically synchronize and sort Summary sheet before returning data
-  if (oldKey !== normalizedNew) {
-    var locStore = getLocationProgressStore(ss);
-    if (locStore[oldKey]) {
-      locStore[normalizedNew] = locStore[oldKey];
-      delete locStore[oldKey];
-      saveLocationProgressStore(ss, locStore);
-    }
-  }
-
   syncAndSortSummarySheet(ss, false);
 
   var activeAccounts = aggregateUtilData(ss);
@@ -1840,15 +1831,6 @@ function retirePropertyAccount(propertyName) {
   }
 
   writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, Math.max(lastRow - 1, 0));
-  if (oldKey !== normalizedNew) {
-    var locStore = getLocationProgressStore(ss);
-    if (locStore[oldKey]) {
-      locStore[normalizedNew] = locStore[oldKey];
-      delete locStore[oldKey];
-      saveLocationProgressStore(ss, locStore);
-    }
-  }
-
   syncAndSortSummarySheet(ss, false);
 
   return {
@@ -2199,15 +2181,6 @@ function clearUtilDataRows(ss) {
     utilSheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
   }
 
-  if (oldKey !== normalizedNew) {
-    var locStore = getLocationProgressStore(ss);
-    if (locStore[oldKey]) {
-      locStore[normalizedNew] = locStore[oldKey];
-      delete locStore[oldKey];
-      saveLocationProgressStore(ss, locStore);
-    }
-  }
-
   syncAndSortSummarySheet(ss, false);
   return { success: true, clearedRows: Math.max(lastRow - 1, 0) };
 }
@@ -2306,16 +2279,7 @@ function importCsvToUtilData(csvText, clearExisting, syncAfter) {
   utilSheet.getRange(startRow, 1, rowsToWrite.length, sheetHeadersRaw.length).setValues(rowsToWrite);
 
   if (syncAfter) {
-    if (oldKey !== normalizedNew) {
-    var locStore = getLocationProgressStore(ss);
-    if (locStore[oldKey]) {
-      locStore[normalizedNew] = locStore[oldKey];
-      delete locStore[oldKey];
-      saveLocationProgressStore(ss, locStore);
-    }
-  }
-
-  syncAndSortSummarySheet(ss, false);
+    syncAndSortSummarySheet(ss, false);
   }
 
   return {
