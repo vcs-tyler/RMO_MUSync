@@ -82,7 +82,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
 - **Cards & Chips:**
   - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, backed by confirmation/edit modals.
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
-  - Footer bar: inline `Reset` (enabled when selections exist), `Save` (enabled when unsaved changes exist), and `Complete All` (auto-saves directly to `Summary`; displays `Completed` and becomes disabled once completed, requiring `Reset` to clear selections).
+  - Footer bar: inline `Reset` (enabled when selections or saved progress exist; resets chips and persists to `Summary` if previously saved), `Save` (enabled when at least one chip is selected and unsaved changes exist), and `Complete All` (auto-saves directly to `Summary`; displays `Completed` and becomes disabled once completed, requiring `Reset` to clear selections).
   - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.
 
 ---

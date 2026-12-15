@@ -1555,8 +1555,8 @@
         const toBeUpdatedNum = item.toBeUpdated.length;
         const isCardCompleted = item.isCompleted || (totalOpts > 0 && updatedNum === totalOpts);
         const isCardPartially = !isCardCompleted && updatedNum > 0;
-        const canReset = updatedNum > 0 && !item.isSaving;
-        const canSave = hasUnsaved && !item.isSaving;
+        const canReset = (updatedNum > 0 || (item.savedUpdated || []).length > 0 || isCardCompleted) && !item.isSaving;
+        const canSave = updatedNum > 0 && hasUnsaved && !item.isSaving;
         const canCompleteAll = !isCardCompleted && !item.isSaving;
 
         const card = document.createElement('div');
@@ -1722,15 +1722,53 @@
       renderCards();
     }
 
-    /* Reset card chips back to all uncompleted */
+    /* Reset card chips back to all uncompleted (and sync to Summary if previously saved) */
     function resetCardPills(propertyName) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item) return;
+      if (!item || item.isSaving) return;
 
+      const hadSavedState = (item.savedUpdated && item.savedUpdated.length > 0) ||
+                            (item.status || '').toLowerCase() === 'completed';
+
+      if (!hadSavedState) {
+        item.updated = [];
+        item.toBeUpdated = [...item.allOptions];
+        item.isCompleted = false;
+        renderCards();
+        return;
+      }
+
+      const prevUpdated = [...(item.updated || [])];
+      const prevToBeUpdated = [...(item.toBeUpdated || [])];
+      const prevIsCompleted = item.isCompleted;
+
+      item.isSaving = true;
       item.updated = [];
       item.toBeUpdated = [...item.allOptions];
       item.isCompleted = false;
       renderCards();
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          item.isSaving = false;
+          item.updated = [];
+          item.toBeUpdated = [...(res && res.toBeUpdated ? res.toBeUpdated : item.allOptions)];
+          item.savedUpdated = [];
+          item.savedToBeUpdated = [...item.toBeUpdated];
+          item.status = (res && res.status) ? res.status : 'To Be Updated';
+          item.isCompleted = false;
+          renderCards();
+          showSyncToast('Account reset to To Be Updated');
+        })
+        .withFailureHandler(function (err) {
+          item.isSaving = false;
+          item.updated = prevUpdated;
+          item.toBeUpdated = prevToBeUpdated;
+          item.isCompleted = prevIsCompleted;
+          renderCards();
+          alert('Failed to reset: ' + err.message);
+        })
+        .resetSingleManagement(propertyName);
     }
 
     /* Manual Save Selection (writes Updated & To Be Updated to Summary Sheet) */
