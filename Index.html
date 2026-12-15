@@ -498,7 +498,7 @@
       background: #f8fafc;
       outline: none;
       cursor: pointer;
-      min-width: 150px;
+      min-width: 175px;
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
@@ -1089,7 +1089,13 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 6px;
+      margin-top: 8px;
+      max-height: 155px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
     }
 
     .rec-chip {
@@ -1101,12 +1107,24 @@
       font-weight: 700;
       color: #334155;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
     .rec-chip:hover {
       border-color: #2563eb;
       background: #eff6ff;
       color: #1d4ed8;
+    }
+
+    .rec-chip.active {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .rec-chip.active:hover {
+      background: #1d4ed8;
+      color: #ffffff;
     }
   </style>
 </head>
@@ -1305,18 +1323,23 @@
     </div>
   </div>
 
-  <!-- Add Location Modal -->
+  <!-- Add / Edit Location Modal -->
   <div id="add-location-modal" class="modal-backdrop">
     <div class="modal-content" style="max-width: 480px;">
-      <h3 class="modal-title">Add Location (<span id="add-loc-mgmt"></span>)</h3>
+      <h3 class="modal-title">Add / Edit Location (<span id="add-loc-mgmt"></span>)</h3>
       <div class="modal-body" style="margin-bottom: 14px;">
         <div class="settings-field">
           <label class="filter-label" for="add-loc-name">Location Name</label>
           <input type="text" id="add-loc-name" class="settings-input" placeholder="e.g. Thegrove">
         </div>
+        <div id="add-loc-existing-wrap" class="settings-field" style="display:none;">
+          <label class="filter-label" for="add-loc-existing-select">Edit Existing Location</label>
+          <select id="add-loc-existing-select" class="filter-select" onchange="onSelectExistingLocationToEdit(this.value)"></select>
+        </div>
         <div class="settings-field">
           <label class="filter-label" for="add-loc-accounts">Account Number(s) (REC#)</label>
           <input type="text" id="add-loc-accounts" class="settings-input" placeholder="e.g. 159 or 159, 204"
+            oninput="syncRecPickerHighlights()"
             onkeydown="if (event.key === 'Enter') confirmAddLocation();">
           <div id="add-loc-rec-picker" class="rec-picker"></div>
         </div>
@@ -1881,9 +1904,12 @@
         const customLocs = (item.locationNames || ['Default']).filter(n => n !== 'Default');
         const locOptionsHtml = (item.locationNames || ['Default']).map((locName) => {
           const isSel = locName === activeLoc.name;
-          return `<option value="${escapeHtml(locName)}" ${isSel ? 'selected' : ''}>${escapeHtml(locName)}</option>`;
+          const locObj = (item.locations && item.locations[locName]) ? item.locations[locName] : null;
+          const locDone = locObj && locObj.updated ? locObj.updated.length : 0;
+          const locTotal = locObj && locObj.allOptions ? locObj.allOptions.length : 0;
+          return `<option value="${escapeHtml(locName)}" ${isSel ? 'selected' : ''}>${escapeHtml(locName)} (${locDone}/${locTotal})</option>`;
         }).join('') +
-          `<option value="__ADD__">+ Add New Location</option>` +
+          `<option value="__ADD__">+ Add / Edit Location</option>` +
           `<option value="__DELETE__" ${customLocs.length === 0 ? 'disabled' : ''}>- Delete Location</option>`;
 
         const saveButtonText = item.isSaving ? 'Saving...' : 'Save';
@@ -2488,50 +2514,119 @@
         .unretirePropertyAccount(propertyName);
     }
 
-    /* Add Location Modal */
+    /* Add / Edit Location Modal */
     function openAddLocationModal(propertyName) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
       if (!item) return;
 
       addLocTargetMgmt = propertyName;
+      const existingWrap = document.getElementById('add-loc-existing-wrap');
+      const existingSelect = document.getElementById('add-loc-existing-select');
       const nameInput = document.getElementById('add-loc-name');
-      const acctInput = document.getElementById('add-loc-accounts');
       const errBox = document.getElementById('add-loc-error');
       const btn = document.getElementById('btn-save-location');
-      const pickerEl = document.getElementById('add-loc-rec-picker');
 
       document.getElementById('add-loc-mgmt').innerText = propertyName;
-      nameInput.value = '';
-      acctInput.value = '';
       errBox.style.display = 'none';
       errBox.innerText = '';
       btn.disabled = false;
       btn.innerText = 'Save';
 
-      const defaultRecs = (item.locations && item.locations['Default'] && item.locations['Default'].recs)
-        ? item.locations['Default'].recs
-        : (item.allRecs || []);
-
-      if (defaultRecs.length > 0) {
-        pickerEl.innerHTML = `<span class="settings-help" style="width:100%;">Available unassigned REC#s (click to add):</span>` +
-          defaultRecs.map(rec =>
-            `<button type="button" class="rec-chip" onclick="appendRecToLocationInput('${escapeJs(rec)}')">${escapeHtml(rec)}</button>`
-          ).join('');
+      const customLocs = (item.locationNames || []).filter(n => n !== 'Default');
+      if (customLocs.length > 0) {
+        existingSelect.innerHTML = `<option value="">-- Create New Location --</option>` +
+          customLocs.map(loc => `<option value="${escapeHtml(loc)}">${escapeHtml(loc)}</option>`).join('');
+        existingSelect.value = '';
+        existingWrap.style.display = 'flex';
       } else {
-        pickerEl.innerHTML = `<span class="settings-help">No unassigned REC#s remain in Default for this account.</span>`;
+        existingSelect.innerHTML = `<option value="">-- Create New Location --</option>`;
+        existingSelect.value = '';
+        existingWrap.style.display = 'none';
       }
 
+      onSelectExistingLocationToEdit('');
       document.getElementById('add-location-modal').classList.add('open');
       setTimeout(() => nameInput.focus(), 30);
     }
 
-    function appendRecToLocationInput(recVal) {
+    function onSelectExistingLocationToEdit(locName) {
+      const item = appData.find(r => r.propertyMgmt === addLocTargetMgmt);
+      if (!item) return;
+
+      const nameInput = document.getElementById('add-loc-name');
       const acctInput = document.getElementById('add-loc-accounts');
-      const current = acctInput.value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
-      if (!current.some(v => v.toUpperCase() === recVal.toUpperCase())) {
-        current.push(recVal);
+      const errBox = document.getElementById('add-loc-error');
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+
+      if (locName && item.locations && item.locations[locName]) {
+        const locRecs = item.locations[locName].recs || [];
+        nameInput.value = locName;
+        acctInput.value = locRecs.join(', ');
+      } else {
+        nameInput.value = '';
+        acctInput.value = '';
       }
-      acctInput.value = current.join(', ');
+
+      renderLocationRecPicker(item, locName);
+    }
+
+    function renderLocationRecPicker(item, editingLocName) {
+      const pickerEl = document.getElementById('add-loc-rec-picker');
+      const defaultRecs = (item.locations && item.locations['Default'] && item.locations['Default'].recs)
+        ? item.locations['Default'].recs
+        : [];
+      const editingRecs = (editingLocName && item.locations && item.locations[editingLocName])
+        ? (item.locations[editingLocName].recs || [])
+        : [];
+
+      const seen = new Set();
+      const candidateRecs = [];
+      editingRecs.concat(defaultRecs).forEach((rec) => {
+        const k = String(rec).trim().toUpperCase();
+        if (k && !seen.has(k)) {
+          seen.add(k);
+          candidateRecs.push(rec);
+        }
+      });
+      candidateRecs.sort(naturalSort);
+
+      if (candidateRecs.length > 0) {
+        const helperLabel = editingLocName
+          ? `Click REC#s to add or remove from ${escapeHtml(editingLocName)}:`
+          : 'Available unassigned REC#s (click to add):';
+        pickerEl.innerHTML = `<span class="settings-help" style="width:100%;">${helperLabel}</span>` +
+          candidateRecs.map(rec =>
+            `<button type="button" class="rec-chip" data-rec="${escapeHtml(rec)}" onclick="toggleRecInLocationInput('${escapeJs(rec)}')">${escapeHtml(rec)}</button>`
+          ).join('');
+        syncRecPickerHighlights();
+      } else {
+        pickerEl.innerHTML = `<span class="settings-help">No unassigned REC#s remain in Default for this account.</span>`;
+      }
+    }
+
+    function syncRecPickerHighlights() {
+      const acctInput = document.getElementById('add-loc-accounts');
+      const activeSet = new Set(
+        acctInput.value.split(/[\s,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean)
+      );
+      document.querySelectorAll('#add-loc-rec-picker .rec-chip').forEach((chip) => {
+        const recKey = (chip.getAttribute('data-rec') || '').trim().toUpperCase();
+        chip.classList.toggle('active', activeSet.has(recKey));
+      });
+    }
+
+    function toggleRecInLocationInput(recVal) {
+      const acctInput = document.getElementById('add-loc-accounts');
+      const targetKey = recVal.trim().toUpperCase();
+      const current = acctInput.value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+      const exists = current.some(v => v.toUpperCase() === targetKey);
+      const updated = exists
+        ? current.filter(v => v.toUpperCase() !== targetKey)
+        : current.concat([recVal]);
+      acctInput.value = updated.join(', ');
+      syncRecPickerHighlights();
     }
 
     function closeAddLocationModal() {
@@ -2544,6 +2639,7 @@
       const acctsRaw = document.getElementById('add-loc-accounts').value.trim();
       const errBox = document.getElementById('add-loc-error');
       const btn = document.getElementById('btn-save-location');
+      let origLocName = document.getElementById('add-loc-existing-select').value;
 
       if (!locName) {
         errBox.innerText = 'Location name is required.';
@@ -2554,6 +2650,14 @@
         errBox.innerText = 'Please enter at least one account number (REC#).';
         errBox.style.display = 'block';
         return;
+      }
+
+      const item = appData.find(r => r.propertyMgmt === addLocTargetMgmt);
+      if (!origLocName && item && item.locationNames) {
+        const matchedExisting = item.locationNames.find(
+          n => n !== 'Default' && n.toUpperCase() === locName.toUpperCase()
+        );
+        if (matchedExisting) origLocName = matchedExisting;
       }
 
       errBox.style.display = 'none';
@@ -2568,7 +2672,9 @@
           btn.innerText = 'Save';
           selectedLocationByMgmt[targetMgmt] = res.locationName;
           closeAddLocationModal();
-          showSyncToast(`Added location "${res.locationName}" (${res.addedAccounts.join(', ')})`);
+          const verb = res.wasEdit ? 'Updated' : 'Added';
+          const acctList = (res.accounts || res.addedAccounts || []).join(', ');
+          showSyncToast(`${verb} location "${res.locationName}" (${acctList})`);
           loadData();
         })
         .withFailureHandler(function (err) {
@@ -2577,7 +2683,7 @@
           errBox.innerText = err.message;
           errBox.style.display = 'block';
         })
-        .addLocationMapping(targetMgmt, locName, acctsRaw);
+        .saveLocationMapping(targetMgmt, origLocName, locName, acctsRaw);
     }
 
     /* Delete Location Modal */

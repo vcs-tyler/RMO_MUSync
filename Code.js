@@ -2012,18 +2012,29 @@ function getRecNumbersForManagement(ss, propertyMgmt) {
  * Adds a custom Location and binds one or more REC# account numbers to it in the 'Locations' tab.
  */
 function addLocationMapping(propertyMgmt, locationName, accountNumbersRaw) {
+  return saveLocationMapping(propertyMgmt, '', locationName, accountNumbersRaw);
+}
+
+/**
+ * Creates or updates a custom Location for a management account in the 'Locations' tab,
+ * allowing adding, removing, or renaming the location and its attached REC# account numbers.
+ */
+function saveLocationMapping(propertyMgmt, originalLocationName, newLocationName, accountNumbersRaw) {
   var ss = getTargetSpreadsheet();
   var trimmedMgmt = String(propertyMgmt || '').trim();
-  var trimmedLoc = String(locationName || '').trim();
+  var trimmedOrigLoc = String(originalLocationName || '').trim();
+  var trimmedNewLoc = String(newLocationName || '').trim();
+  var origLocKey = trimmedOrigLoc.toUpperCase();
+  var newLocKey = trimmedNewLoc.toUpperCase();
 
   if (!trimmedMgmt) {
     throw new Error('Management account is required.');
   }
-  if (!trimmedLoc) {
+  if (!trimmedNewLoc) {
     throw new Error('Location name is required.');
   }
-  if (trimmedLoc.toUpperCase() === 'DEFAULT') {
-    throw new Error('"Default" is reserved and cannot be added as a custom location.');
+  if (newLocKey === 'DEFAULT' || origLocKey === 'DEFAULT') {
+    throw new Error('"Default" is reserved and cannot be modified or added as a custom location.');
   }
 
   var rawTokens = String(accountNumbersRaw || '')
@@ -2064,50 +2075,100 @@ function addLocationMapping(propertyMgmt, locationName, accountNumbersRaw) {
 
   var existingAssignments = getLocationAssignmentsMap(ss);
   var recToLocation = existingAssignments.recToLocation;
-  var newRows = [];
-  var addedRecs = [];
+
+  if (origLocKey && origLocKey !== newLocKey) {
+    var mgmtKeys = Object.keys(mgmtRecMap);
+    for (var m = 0; m < mgmtKeys.length; m++) {
+      var assignedLoc = recToLocation[mgmtKeys[m]];
+      if (assignedLoc && assignedLoc.toUpperCase() === newLocKey) {
+        throw new Error('Location "' + trimmedNewLoc + '" already exists for ' + trimmedMgmt + '.');
+      }
+    }
+  }
 
   for (var r = 0; r < canonicalRecs.length; r++) {
     var recStr = canonicalRecs[r];
     var existingLoc = recToLocation[recStr.toUpperCase()];
     if (existingLoc) {
-      if (existingLoc.toUpperCase() === trimmedLoc.toUpperCase()) {
-        continue;
+      var existingKey = existingLoc.toUpperCase();
+      if (existingKey !== origLocKey && existingKey !== newLocKey) {
+        throw new Error('Account ' + recStr + ' is already assigned to location "' + existingLoc + '".');
       }
-      throw new Error('Account ' + recStr + ' is already assigned to location "' + existingLoc + '".');
     }
-    addedRecs.push(recStr);
-    newRows.push({ rec: recStr, loc: trimmedLoc });
-  }
-
-  if (newRows.length === 0) {
-    throw new Error('All entered account numbers are already assigned to "' + trimmedLoc + '".');
   }
 
   var locSheet = getOrCreateLocationsSheet(ss);
   var locColMap = getLocationsColumnMap(locSheet);
+  var lastRow = locSheet.getLastRow();
   var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, locColMap.rmAcct > 0 ? locColMap.rmAcct : 0, 2);
-  var rowsToAppend = newRows.map(function (entry) {
+  var mgmtKeyUpper = trimmedMgmt.toUpperCase();
+  var keptRows = [];
+
+  if (lastRow >= 2) {
+    var existingRows = locSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+    for (var e = 0; e < existingRows.length; e++) {
+      var row = existingRows[e];
+      var rawAcctCell = String(row[locColMap.account - 1] || '').trim();
+      var rawLoc = String(row[locColMap.location - 1] || '').trim();
+      if (!rawAcctCell && !rawLoc) continue;
+
+      var rowLocKey = rawLoc.toUpperCase();
+      if (rowLocKey === newLocKey || (origLocKey && rowLocKey === origLocKey)) {
+        var rowMatchesMgmtCol = (locColMap.rmAcct > 0 &&
+          String(row[locColMap.rmAcct - 1] || '').trim().toUpperCase() === mgmtKeyUpper);
+        var parts = parseList(rawAcctCell);
+        var remainingParts = [];
+        for (var p = 0; p < parts.length; p++) {
+          if (!mgmtRecMap[parts[p].toUpperCase()] && !rowMatchesMgmtCol) {
+            remainingParts.push(parts[p]);
+          }
+        }
+        if (remainingParts.length === 0) {
+          continue;
+        }
+        row[locColMap.account - 1] = remainingParts.join(', ');
+      }
+      keptRows.push(row);
+    }
+  }
+
+  var newRows = canonicalRecs.map(function (recVal) {
     var row = [];
     for (var c = 0; c < width; c++) row.push('');
-    row[locColMap.account - 1] = entry.rec;
-    row[locColMap.location - 1] = entry.loc;
+    row[locColMap.account - 1] = recVal;
+    row[locColMap.location - 1] = trimmedNewLoc;
     if (locColMap.rmAcct > 0) {
-      row[locColMap.rmAcct - 1] = trimmedMgmt.toUpperCase();
+      row[locColMap.rmAcct - 1] = mgmtKeyUpper;
     }
     return row;
   });
 
-  var startRow = Math.max(locSheet.getLastRow() + 1, 2);
-  locSheet.getRange(startRow, 1, rowsToAppend.length, width).setValues(rowsToAppend);
+  var allRows = keptRows.concat(newRows);
+  if (lastRow >= 2) {
+    locSheet.getRange(2, 1, lastRow - 1, width).clearContent();
+  }
+  if (allRows.length > 0) {
+    locSheet.getRange(2, 1, allRows.length, width).setValues(allRows);
+  }
+
+  if (origLocKey && origLocKey !== newLocKey) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[mgmtKeyUpper] && locStore[mgmtKeyUpper][trimmedOrigLoc] !== undefined) {
+      locStore[mgmtKeyUpper][trimmedNewLoc] = locStore[mgmtKeyUpper][trimmedOrigLoc];
+      delete locStore[mgmtKeyUpper][trimmedOrigLoc];
+      saveLocationProgressStore(ss, locStore);
+    }
+  }
 
   syncAndSortSummarySheet(ss, false);
 
   return {
     success: true,
     propertyMgmt: trimmedMgmt,
-    locationName: trimmedLoc,
-    addedAccounts: addedRecs
+    locationName: trimmedNewLoc,
+    accounts: canonicalRecs,
+    addedAccounts: canonicalRecs,
+    wasEdit: Boolean(origLocKey)
   };
 }
 

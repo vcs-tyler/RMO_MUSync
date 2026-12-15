@@ -71,11 +71,11 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - `onOpen()` adds the **`RMO MUSync Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Sort Retired MGMTs (Oldest -> Newest)`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
    - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary` (dialog includes export instructions tooltip). `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$), `Retired MGMTs` (row $\ge 2$), or `Locations` (row $\ge 2$).
-4. **Account Rename, Retire/Unretire & Locations (`renamePropertyAccount`, `retirePropertyAccount`, `getRetiredAccounts`, `unretirePropertyAccount`, `addLocationMapping`, `deleteLocationMapping`)**:
+4. **Account Rename, Retire/Unretire & Locations (`renamePropertyAccount`, `retirePropertyAccount`, `getRetiredAccounts`, `unretirePropertyAccount`, `saveLocationMapping`, `addLocationMapping`, `deleteLocationMapping`)**:
    - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data`, updates `Summary`, and migrates per-location progress.
    - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2`'s evaluated month normalized to the 1st of that month as a real `Date` (`01/01/2027` formatted `mmmyy` to display `Jan27`) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest (`sortRetiredMgmtSheet`), and re-syncs `Summary`.
    - `getRetiredAccounts()` & `unretirePropertyAccount()` power the Settings **Manage Retired Accounts** modal so retired accounts can be restored cleanly.
-   - `addLocationMapping()` & `deleteLocationMapping()` validate `REC#`s against `RMO Util Data`, write/remove rows in `Locations`, protect `Default` from deletion, and re-sync `Summary`.
+   - `saveLocationMapping()` (with `addLocationMapping()` wrapper) & `deleteLocationMapping()` validate `REC#`s against `RMO Util Data`, add/edit/remove rows in `Locations`, support adding/removing `REC#`s or renaming an existing location (migrating per-location progress), protect `Default` from deletion/modification, and re-sync `Summary`.
 5. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
    - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
 
@@ -92,7 +92,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete All** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
-  - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, a centered **Location** dropdown (`Default`, custom locations, `+ Add New Location`, `- Delete Location`), and status/Earliest Prd badges.
+  - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, a centered **Location** dropdown (`Default (XX/ZZ)`, custom locations `(XX/ZZ)`, `+ Add / Edit Location`, `- Delete Location`), and status/Earliest Prd badges.
   - Selecting a Location scopes the card's 6 utility boxes, `Earliest Prd`, and chips to that location's `REC#` rows while keeping `Summary` synced at the management level.
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
   - Footer bar: inline `Reset` (enabled when selections or saved progress exist; resets chips and persists to `Summary` if previously saved), `Save` (enabled when at least one chip is selected and unsaved changes exist), and `Complete All` (auto-saves directly to `Summary`; displays `Completed` and becomes disabled once completed, requiring `Reset` to clear selections).
