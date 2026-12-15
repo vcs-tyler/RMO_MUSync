@@ -12,21 +12,23 @@
  * - Dynamic sorting of Summary sheet and Web App cards by Earliest Prd By Date ascending (12, 14, 16...)
  *   and Property Mgmt alphabetical ascending (A-Z).
  * - Preserves cell A2 (Month) formatting/value, existing status, and chip progress in 'Summary'.
- * - Google Sheets Custom Menu ('RM Checklist') and onEdit trigger for instant sync & sorting.
+ * - Google Sheets Custom Menu ('RMO MUSync Checklist') and onEdit trigger for instant sync & sorting.
  */
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index')
-      .evaluate()
-      .setTitle('RMO MUSync')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .evaluate()
+    .setTitle('RMO MUSync')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 var UTIL_DATA_SHEET_NAME = 'RMO Util Data';
 var RETIRED_SHEET_NAME = 'Retired MGMTs';
 var SUMMARY_SHEET_NAME = 'Summary';
+var LOCATIONS_SHEET_NAME = 'Locations';
 var DB_URL_PROP_KEY = 'DATABASE_SPREADSHEET_URL';
+var LOC_PROGRESS_PROP_PREFIX = 'LOC_PROGRESS_';
 
 var STATUS_CELL_COLORS = {
   toBeUpdated: '#f4cccc',
@@ -69,10 +71,10 @@ function removeTrackingConditionalFormatting(summarySheet, sumColMap) {
   if (!rules || rules.length === 0) return;
 
   var trackedCols = [sumColMap.status, sumColMap.updated, sumColMap.toBeUpdated];
-  var keptRules = rules.filter(function(rule) {
+  var keptRules = rules.filter(function (rule) {
     var ranges = rule.getRanges();
     if (!ranges || ranges.length === 0) return true;
-    var allTracked = ranges.every(function(r) {
+    var allTracked = ranges.every(function (r) {
       var startCol = r.getColumn();
       var endCol = startCol + r.getNumColumns() - 1;
       for (var c = startCol; c <= endCol; c++) {
@@ -223,7 +225,7 @@ function findSheetByNames(ss, candidateNames) {
     var exact = ss.getSheetByName(candidateNames[i]);
     if (exact) return exact;
   }
-  var lowerTargets = candidateNames.map(function(n) { return n.toLowerCase(); });
+  var lowerTargets = candidateNames.map(function (n) { return n.toLowerCase(); });
   var allSheets = ss.getSheets();
   for (var j = 0; j < allSheets.length; j++) {
     if (lowerTargets.indexOf(allSheets[j].getName().toLowerCase()) !== -1) {
@@ -245,6 +247,123 @@ function getSummarySheet(ss) {
   return findSheetByNames(ss, ['Summary', 'Summary Sheet']);
 }
 
+function getLocationsSheet(ss) {
+  return findSheetByNames(ss, [LOCATIONS_SHEET_NAME, 'Location']);
+}
+
+/**
+ * Returns the 'Locations' sheet, creating it with ['Account', 'Location'] headers if missing.
+ */
+function getOrCreateLocationsSheet(ss) {
+  var sheet = getLocationsSheet(ss);
+  if (sheet) return sheet;
+
+  sheet = ss.insertSheet(LOCATIONS_SHEET_NAME);
+  sheet.getRange(1, 1, 1, 2).setValues([['Account', 'Location']]).setFontWeight('bold');
+  return sheet;
+}
+
+/**
+ * Dynamically resolves column indices for 'Locations' based on header names.
+ */
+function getLocationsColumnMap(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 2);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var map = {
+    account: -1,
+    location: -1
+  };
+
+  headers.forEach(function (h, idx) {
+    var t = String(h).trim().toLowerCase();
+    if (!t) return;
+    var col1 = idx + 1;
+    if (map.account === -1 && (t === 'account' || t.indexOf('rec') !== -1 || t.indexOf('acct') !== -1)) {
+      map.account = col1;
+    } else if (map.location === -1 && (t === 'location' || t.indexOf('loc') !== -1)) {
+      map.location = col1;
+    }
+  });
+
+  if (map.account === -1) map.account = 1;
+  if (map.location === -1) map.location = 2;
+  return map;
+}
+
+/**
+ * Reads the 'Locations' tab and maps each REC# (uppercase) to its assigned Location name.
+ */
+function getLocationAssignmentsMap(ss) {
+  var recToLocation = {};
+  var locationRecs = {};
+  var locSheet = getLocationsSheet(ss);
+  if (!locSheet || locSheet.getLastRow() < 2) {
+    return { recToLocation: recToLocation, locationRecs: locationRecs };
+  }
+
+  var colMap = getLocationsColumnMap(locSheet);
+  var maxCol = Math.max(locSheet.getLastColumn(), colMap.account, colMap.location);
+  var vals = locSheet.getRange(2, 1, locSheet.getLastRow() - 1, maxCol).getDisplayValues();
+
+  for (var i = 0; i < vals.length; i++) {
+    var row = vals[i];
+    var rawAcctCell = String(row[colMap.account - 1] || '').trim();
+    var rawLoc = String(row[colMap.location - 1] || '').trim();
+    if (!rawAcctCell || !rawLoc) continue;
+    if (rawLoc.toUpperCase() === 'DEFAULT') continue;
+
+    var locKey = rawLoc.toUpperCase();
+    if (!locationRecs[locKey]) {
+      locationRecs[locKey] = { name: rawLoc, recs: [] };
+    }
+
+    var acctParts = parseList(rawAcctCell);
+    for (var a = 0; a < acctParts.length; a++) {
+      var recStr = String(acctParts[a] || '').trim();
+      if (!recStr) continue;
+      var recKey = recStr.toUpperCase();
+      recToLocation[recKey] = locationRecs[locKey].name;
+      if (locationRecs[locKey].recs.indexOf(recStr) === -1) {
+        locationRecs[locKey].recs.push(recStr);
+      }
+    }
+  }
+
+  return { recToLocation: recToLocation, locationRecs: locationRecs };
+}
+
+/**
+ * Returns the ScriptProperties key used to persist per-location chip progress for a spreadsheet.
+ */
+function getLocationProgressPropKey(ss) {
+  return LOC_PROGRESS_PROP_PREFIX + (ss ? ss.getId() : 'default');
+}
+
+function getLocationProgressStore(ss) {
+  var raw = PropertiesService.getScriptProperties().getProperty(getLocationProgressPropKey(ss));
+  if (!raw) return {};
+  try {
+    var parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveLocationProgressStore(ss, store) {
+  var key = getLocationProgressPropKey(ss);
+  var keys = store ? Object.keys(store) : [];
+  if (keys.length === 0) {
+    PropertiesService.getScriptProperties().deleteProperty(key);
+  } else {
+    PropertiesService.getScriptProperties().setProperty(key, JSON.stringify(store));
+  }
+}
+
+function clearLocationProgressStore(ss) {
+  PropertiesService.getScriptProperties().deleteProperty(getLocationProgressPropKey(ss));
+}
+
 /**
  * Dynamically resolves column indices for 'RM Util Data' based on header names.
  */
@@ -253,6 +372,7 @@ function getUtilDataColumnMap(sheet) {
   var headerValues = sheet.getRange(1, 1, 1, Math.max(lastCol, 10)).getDisplayValues()[0];
 
   var map = {
+    recNum: -1,
     rmAcct: -1,
     trgt: -1,
     eleCo: -1,
@@ -263,12 +383,14 @@ function getUtilDataColumnMap(sheet) {
     gasBtu: -1
   };
 
-  headerValues.forEach(function(h, idx) {
+  headerValues.forEach(function (h, idx) {
     var title = String(h).trim().toLowerCase();
     if (!title) return;
 
     var col1 = idx + 1;
-    if (title.indexOf('rm acct') !== -1 || title === 'property mgmt' || title === 'acct') {
+    if (title === 'rec#' || title === 'rec' || title.indexOf('rec#') !== -1 || title.indexOf('rec num') !== -1) {
+      map.recNum = col1;
+    } else if (title.indexOf('rm acct') !== -1 || title === 'property mgmt' || title === 'acct') {
       map.rmAcct = col1;
     } else if (title === 'trgt' || title.indexOf('earliest') !== -1 || title.indexOf('prd') !== -1 || title === 'target') {
       map.trgt = col1;
@@ -288,6 +410,7 @@ function getUtilDataColumnMap(sheet) {
   });
 
   // Default fallbacks matching RM Util Data layout
+  if (map.recNum === -1) map.recNum = 1;    // Col A
   if (map.rmAcct === -1) map.rmAcct = 2;    // Col B
   if (map.trgt === -1) map.trgt = 3;        // Col C
   if (map.eleCo === -1) map.eleCo = 5;      // Col E
@@ -316,7 +439,7 @@ function getSummaryColumnMap(sheet) {
     toBeUpdated: -1
   };
 
-  headerValues.forEach(function(h, idx) {
+  headerValues.forEach(function (h, idx) {
     var title = String(h).trim().toLowerCase();
     if (!title) return;
 
@@ -357,7 +480,7 @@ function getRetiredColumnMap(retiredSheet) {
   var foundRetired = false;
   var foundMonth = false;
 
-  headers.forEach(function(h, idx) {
+  headers.forEach(function (h, idx) {
     var t = String(h).trim().toLowerCase();
     if (!t) return;
     var col1 = idx + 1;
@@ -478,8 +601,8 @@ function parseList(str) {
   if (!str) return [];
   return String(str)
     .split(',')
-    .map(function(item) { return item.trim(); })
-    .filter(function(item) { return item.length > 0; });
+    .map(function (item) { return item.trim(); })
+    .filter(function (item) { return item.length > 0; });
 }
 
 /**
@@ -546,7 +669,23 @@ function collectUniqueValues(rawStr, targetList) {
   }
 }
 
-function collectCompanyAttributes(companyRaw, attrRaw, companyOrder, attrByCompany) {
+/**
+ * Normalizes Gas Zones: strips a trailing "L" (e.g., "Z2L" -> "Z2", "X L" -> "X"),
+ * and bypasses Zone "L" completely for SDG&E GAS (returns "").
+ */
+function normalizeGasZoneValue(companyName, rawZone) {
+  if (!isValidUtilValue(rawZone)) return '';
+  var trimmed = String(rawZone).trim();
+  var compUpper = String(companyName || '').trim().toUpperCase();
+  if (compUpper.indexOf('SDG&E') !== -1 && trimmed.toUpperCase() === 'L') {
+    return '';
+  }
+  var stripped = trimmed.replace(/\s*L$/i, '').trim();
+  if (!isValidUtilValue(stripped)) return '';
+  return stripped;
+}
+
+function collectCompanyAttributes(companyRaw, attrRaw, companyOrder, attrByCompany, transformFn) {
   if (!isValidUtilValue(companyRaw) || !attrRaw) return;
   var attrParts = parseList(attrRaw);
   if (attrParts.length === 0) return;
@@ -554,13 +693,14 @@ function collectCompanyAttributes(companyRaw, attrRaw, companyOrder, attrByCompa
   var companies = parseList(companyRaw).filter(isValidUtilValue);
   for (var c = 0; c < companies.length; c++) {
     var comp = companies[c];
-    if (!attrByCompany[comp]) {
-      attrByCompany[comp] = [];
-      companyOrder.push(comp);
-    }
     for (var a = 0; a < attrParts.length; a++) {
-      var val = attrParts[a];
+      var rawVal = attrParts[a];
+      var val = transformFn ? transformFn(comp, rawVal) : rawVal;
       if (!isValidUtilValue(val)) continue;
+      if (!attrByCompany[comp]) {
+        attrByCompany[comp] = [];
+        companyOrder.push(comp);
+      }
       if (attrByCompany[comp].indexOf(val) === -1) {
         attrByCompany[comp].push(val);
       }
@@ -568,9 +708,146 @@ function collectCompanyAttributes(companyRaw, attrRaw, companyOrder, attrByCompa
   }
 }
 
+function createUtilBucket() {
+  return {
+    recs: [],
+    minTrgtNum: 9999,
+    minTrgtStr: '',
+    eleCompanies: [],
+    ccas: [],
+    ccaOrder: [],
+    ccasByEleCo: {},
+    unpairedCcas: [],
+    gasCompanies: [],
+    eleZoneOrder: [],
+    eleZonesByCo: {},
+    gasZoneOrder: [],
+    gasZonesByCo: {},
+    gasBtuOrder: [],
+    gasBtusByCo: {}
+  };
+}
+
+function addRowToUtilBucket(bucket, row, colMap) {
+  var recRaw = String(row[colMap.recNum - 1] || '').trim();
+  if (recRaw && bucket.recs.indexOf(recRaw) === -1) {
+    bucket.recs.push(recRaw);
+  }
+
+  // Track MIN(TRGT) for Earliest Prd By Date
+  var trgtRaw = String(row[colMap.trgt - 1] || '').trim();
+  if (trgtRaw) {
+    var trgtNum = parsePrdDate(trgtRaw);
+    if (trgtNum < bucket.minTrgtNum) {
+      bucket.minTrgtNum = trgtNum;
+      bucket.minTrgtStr = String(trgtNum === 9999 ? trgtRaw : trgtNum);
+    } else if (!bucket.minTrgtStr) {
+      bucket.minTrgtStr = trgtRaw;
+    }
+  }
+
+  var eleCo = row[colMap.eleCo - 1] || '';
+  var ccaInfo = row[colMap.ccaInfo - 1] || '';
+  var eleZone = row[colMap.eleZone - 1] || '';
+  var gasCo = row[colMap.gasCo - 1] || '';
+  var gasZone = row[colMap.gasZone - 1] || '';
+  var gasBtu = row[colMap.gasBtu - 1] || '';
+
+  collectUniqueValues(eleCo, bucket.eleCompanies);
+  collectUniqueValues(ccaInfo, bucket.ccas);
+  collectUniqueValues(gasCo, bucket.gasCompanies);
+
+  if (isValidUtilValue(eleCo)) {
+    collectCompanyAttributes(eleCo, ccaInfo, bucket.ccaOrder, bucket.ccasByEleCo);
+  } else {
+    collectUniqueValues(ccaInfo, bucket.unpairedCcas);
+  }
+
+  collectCompanyAttributes(eleCo, eleZone, bucket.eleZoneOrder, bucket.eleZonesByCo);
+  collectCompanyAttributes(gasCo, gasZone, bucket.gasZoneOrder, bucket.gasZonesByCo, normalizeGasZoneValue);
+  collectCompanyAttributes(gasCo, gasBtu, bucket.gasBtuOrder, bucket.gasBtusByCo);
+}
+
+function finalizeUtilBucket(bucket) {
+  var sortedEle = bucket.eleCompanies.slice().sort(naturalSort);
+  var sortedCca = bucket.ccas.slice().sort(naturalSort);
+  var sortedGas = bucket.gasCompanies.slice().sort(naturalSort);
+
+  var allOptions = [];
+  [].concat(sortedEle, sortedCca, sortedGas).forEach(function (opt) {
+    if (allOptions.indexOf(opt) === -1) allOptions.push(opt);
+  });
+
+  var formattedCcas = formatCompanyAttributeMap(bucket.ccaOrder, bucket.ccasByEleCo, true);
+  if (bucket.unpairedCcas.length > 0) {
+    var unpairedStr = bucket.unpairedCcas.slice().sort(naturalSort).join(', ');
+    formattedCcas = formattedCcas ? (formattedCcas + ' and ' + unpairedStr) : unpairedStr;
+  }
+
+  return {
+    recs: bucket.recs.slice().sort(naturalSort),
+    earliestPrdDate: bucket.minTrgtStr,
+    earliestPrdNum: bucket.minTrgtNum,
+    allOptions: allOptions,
+    eleCompanies: sortedEle.join(', '),
+    ccas: formattedCcas,
+    electricZones: formatCompanyAttributeMap(bucket.eleZoneOrder, bucket.eleZonesByCo, true),
+    gas: sortedGas.join(', '),
+    gasZones: formatCompanyAttributeMap(bucket.gasZoneOrder, bucket.gasZonesByCo, true),
+    gasBtus: formatCompanyAttributeMap(bucket.gasBtuOrder, bucket.gasBtusByCo, true)
+  };
+}
+
 /**
- * Aggregates 'RM Util Data' directly by RM ACCT, excluding any accounts in 'Retired MGMTs'.
- * Returns an array of management objects sorted by Earliest Prd By Date ascending, then Name A-Z.
+ * Computes management-level Summary Updated / To Be Updated lists by rolling up
+ * per-location completions: a shared utility is Completed only when ALL locations
+ * containing that utility have completed it.
+ */
+function computeManagementRollupFromLocations(acct, locProgressForMgmt) {
+  var progMap = locProgressForMgmt || {};
+  var updated = [];
+  var toBeUpdated = [];
+  var locNames = acct.locationNames || ['Default'];
+
+  for (var i = 0; i < acct.allOptions.length; i++) {
+    var opt = acct.allOptions[i];
+    var locsWithOpt = [];
+
+    for (var l = 0; l < locNames.length; l++) {
+      var locName = locNames[l];
+      var locBucket = acct.locations[locName];
+      if (locBucket && locBucket.allOptions.indexOf(opt) !== -1) {
+        locsWithOpt.push(locName);
+      }
+    }
+
+    if (locsWithOpt.length === 0) continue;
+
+    var allDone = true;
+    for (var j = 0; j < locsWithOpt.length; j++) {
+      var doneList = progMap[locsWithOpt[j]] || [];
+      if (doneList.indexOf(opt) === -1) {
+        allDone = false;
+        break;
+      }
+    }
+
+    if (allDone) {
+      updated.push(opt);
+    } else {
+      toBeUpdated.push(opt);
+    }
+  }
+
+  return {
+    updated: updated,
+    toBeUpdated: toBeUpdated
+  };
+}
+
+/**
+ * Aggregates 'RMO Util Data' directly by RM ACCT, excluding any accounts in 'Retired MGMTs',
+ * and builds per-location sub-buckets using the 'Locations' sheet.
  */
 function aggregateUtilData(ss) {
   ss = ss || getTargetSpreadsheet();
@@ -585,6 +862,7 @@ function aggregateUtilData(ss) {
   var colMap = getUtilDataColumnMap(utilSheet);
   var maxCol = Math.max(
     utilSheet.getLastColumn(),
+    colMap.recNum,
     colMap.rmAcct,
     colMap.trgt,
     colMap.eleCo,
@@ -597,6 +875,8 @@ function aggregateUtilData(ss) {
 
   var values = utilSheet.getRange(2, 1, lastRow - 1, maxCol).getDisplayValues();
   var retiredSet = getRetiredMgmtSet(ss);
+  var locAssignments = getLocationAssignmentsMap(ss);
+  var recToLocation = locAssignments.recToLocation;
 
   var acctOrder = [];
   var acctMap = {};
@@ -616,92 +896,63 @@ function aggregateUtilData(ss) {
       acctOrder.push(acctKey);
       acctMap[acctKey] = {
         propertyMgmt: acctName,
-        minTrgtNum: 9999,
-        minTrgtStr: '',
-        eleCompanies: [],
-        ccas: [],
-        ccaOrder: [],
-        ccasByEleCo: {},
-        unpairedCcas: [],
-        gasCompanies: [],
-        eleZoneOrder: [],
-        eleZonesByCo: {},
-        gasZoneOrder: [],
-        gasZonesByCo: {},
-        gasBtuOrder: [],
-        gasBtusByCo: {}
+        mgmtBucket: createUtilBucket(),
+        locationBuckets: {
+          'Default': createUtilBucket()
+        }
       };
     }
 
     var rec = acctMap[acctKey];
+    addRowToUtilBucket(rec.mgmtBucket, row, colMap);
 
-    // Track MIN(TRGT) for Earliest Prd By Date
-    var trgtRaw = String(row[colMap.trgt - 1] || '').trim();
-    if (trgtRaw) {
-      var trgtNum = parsePrdDate(trgtRaw);
-      if (trgtNum < rec.minTrgtNum) {
-        rec.minTrgtNum = trgtNum;
-        rec.minTrgtStr = String(trgtNum === 9999 ? trgtRaw : trgtNum);
-      } else if (!rec.minTrgtStr) {
-        rec.minTrgtStr = trgtRaw;
-      }
+    var recVal = String(row[colMap.recNum - 1] || '').trim();
+    var recKey = recVal.toUpperCase();
+    var locName = (recKey && recToLocation[recKey]) ? recToLocation[recKey] : 'Default';
+
+    if (!rec.locationBuckets[locName]) {
+      rec.locationBuckets[locName] = createUtilBucket();
     }
-
-    var eleCo = row[colMap.eleCo - 1] || '';
-    var ccaInfo = row[colMap.ccaInfo - 1] || '';
-    var eleZone = row[colMap.eleZone - 1] || '';
-    var gasCo = row[colMap.gasCo - 1] || '';
-    var gasZone = row[colMap.gasZone - 1] || '';
-    var gasBtu = row[colMap.gasBtu - 1] || '';
-
-    collectUniqueValues(eleCo, rec.eleCompanies);
-    collectUniqueValues(ccaInfo, rec.ccas);
-    collectUniqueValues(gasCo, rec.gasCompanies);
-
-    if (isValidUtilValue(eleCo)) {
-      collectCompanyAttributes(eleCo, ccaInfo, rec.ccaOrder, rec.ccasByEleCo);
-    } else {
-      collectUniqueValues(ccaInfo, rec.unpairedCcas);
-    }
-
-    collectCompanyAttributes(eleCo, eleZone, rec.eleZoneOrder, rec.eleZonesByCo);
-    collectCompanyAttributes(gasCo, gasZone, rec.gasZoneOrder, rec.gasZonesByCo);
-    collectCompanyAttributes(gasCo, gasBtu, rec.gasBtuOrder, rec.gasBtusByCo);
+    addRowToUtilBucket(rec.locationBuckets[locName], row, colMap);
   }
 
-  var aggregated = acctOrder.map(function(key) {
+  var aggregated = acctOrder.map(function (key) {
     var rec = acctMap[key];
-    var sortedEle = rec.eleCompanies.slice().sort(naturalSort);
-    var sortedCca = rec.ccas.slice().sort(naturalSort);
-    var sortedGas = rec.gasCompanies.slice().sort(naturalSort);
+    var mgmtSummary = finalizeUtilBucket(rec.mgmtBucket);
 
-    var allOptions = [];
-    [].concat(sortedEle, sortedCca, sortedGas).forEach(function(opt) {
-      if (allOptions.indexOf(opt) === -1) allOptions.push(opt);
-    });
+    var customLocNames = Object.keys(rec.locationBuckets)
+      .filter(function (name) { return name !== 'Default'; })
+      .sort(naturalSort);
+    var locationNames = ['Default'].concat(customLocNames);
+    var locations = {};
 
-    var formattedCcas = formatCompanyAttributeMap(rec.ccaOrder, rec.ccasByEleCo, true);
-    if (rec.unpairedCcas.length > 0) {
-      var unpairedStr = rec.unpairedCcas.slice().sort(naturalSort).join(', ');
-      formattedCcas = formattedCcas ? (formattedCcas + ' and ' + unpairedStr) : unpairedStr;
+    for (var l = 0; l < locationNames.length; l++) {
+      var locName = locationNames[l];
+      var locSummary = finalizeUtilBucket(rec.locationBuckets[locName]);
+      locSummary.name = locName;
+      locations[locName] = locSummary;
     }
 
     return {
       propertyMgmt: rec.propertyMgmt,
-      earliestPrdDate: rec.minTrgtStr,
-      earliestPrdNum: rec.minTrgtNum,
-      allOptions: allOptions,
-      eleCompanies: sortedEle.join(', '),
-      ccas: formattedCcas,
-      electricZones: formatCompanyAttributeMap(rec.eleZoneOrder, rec.eleZonesByCo, true),
-      gas: sortedGas.join(', '),
-      gasZones: formatCompanyAttributeMap(rec.gasZoneOrder, rec.gasZonesByCo, true),
-      gasBtus: formatCompanyAttributeMap(rec.gasBtuOrder, rec.gasBtusByCo, true)
+      allRecs: mgmtSummary.recs,
+      earliestPrdDate: mgmtSummary.earliestPrdDate,
+      earliestPrdNum: mgmtSummary.earliestPrdNum,
+      allOptions: mgmtSummary.allOptions,
+      eleCompanies: mgmtSummary.eleCompanies,
+      ccas: mgmtSummary.ccas,
+      electricZones: mgmtSummary.electricZones,
+      gas: mgmtSummary.gas,
+      gasZones: mgmtSummary.gasZones,
+      gasBtus: mgmtSummary.gasBtus,
+      locationNames: locationNames,
+      hasCustomLocations: customLocNames.length > 0,
+      locations: locations
     };
   });
 
   // Sort: 1st by Earliest Prd By Date ascending, 2nd by Property Mgmt A-Z
-  aggregated.sort(function(a, b) {
+  aggregated.sort(function (a, b) {
     if (a.earliestPrdNum !== b.earliestPrdNum) {
       return a.earliestPrdNum - b.earliestPrdNum;
     }
@@ -756,60 +1007,129 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
     }
   }
 
-  // Merge RM Util Data specifications with existing Summary tracking data
+  if (forceResetAll) {
+    clearLocationProgressStore(ss);
+  }
+  var locProgressStore = getLocationProgressStore(ss);
+  var locStoreDirty = false;
+  var activeMgmtKeys = {};
+
+  // Merge RMO Util Data specifications with existing Summary tracking data
   var mergedList = [];
   for (var k = 0; k < activeAccounts.length; k++) {
     var acct = activeAccounts[k];
     var pKey = acct.propertyMgmt.toUpperCase();
+    activeMgmtKeys[pKey] = true;
     var existing = existingSummary[pKey];
 
     var finalStatus = '';
     var finalUpdated = '';
     var finalToBeUpdated = '';
 
-    if (existing && existing.hasData && !forceResetAll) {
-      var validOptMap = {};
-      for (var o = 0; o < acct.allOptions.length; o++) {
-        validOptMap[acct.allOptions[o]] = true;
+    if (acct.hasCustomLocations) {
+      var locProg = locProgressStore[pKey];
+      if (!locProg || typeof locProg !== 'object' || forceResetAll) {
+        locProg = {};
+        if (existing && existing.hasData && !forceResetAll) {
+          var existingUpdatedList = parseList(existing.updated);
+          for (var li = 0; li < acct.locationNames.length; li++) {
+            var seedLocName = acct.locationNames[li];
+            var seedOpts = acct.locations[seedLocName].allOptions;
+            locProg[seedLocName] = existingUpdatedList.filter(function (u) {
+              return seedOpts.indexOf(u) !== -1;
+            });
+          }
+        }
+        locProgressStore[pKey] = locProg;
+        locStoreDirty = true;
       }
 
-      var updatedList = [];
-      var seenTracked = {};
-      parseList(existing.updated).forEach(function(item) {
-        if (validOptMap[item] && !seenTracked[item]) {
-          updatedList.push(item);
-          seenTracked[item] = true;
+      var cleanedLocProg = {};
+      for (var ln = 0; ln < acct.locationNames.length; ln++) {
+        var locKeyName = acct.locationNames[ln];
+        var locValidOpts = acct.locations[locKeyName].allOptions;
+        var prevDone = Array.isArray(locProg[locKeyName]) ? locProg[locKeyName] : [];
+        var prunedDone = [];
+        for (var pd = 0; pd < prevDone.length; pd++) {
+          var optItem = prevDone[pd];
+          if (locValidOpts.indexOf(optItem) !== -1 && prunedDone.indexOf(optItem) === -1) {
+            prunedDone.push(optItem);
+          }
         }
-      });
-
-      var toBeUpdatedList = [];
-      parseList(existing.toBeUpdated).forEach(function(item) {
-        if (validOptMap[item] && !seenTracked[item]) {
-          toBeUpdatedList.push(item);
-          seenTracked[item] = true;
+        if (prunedDone.length !== prevDone.length || locProg[locKeyName] === undefined) {
+          locStoreDirty = true;
         }
-      });
+        cleanedLocProg[locKeyName] = prunedDone;
+      }
 
-      acct.allOptions.forEach(function(opt) {
-        if (!seenTracked[opt]) {
-          toBeUpdatedList.push(opt);
-          seenTracked[opt] = true;
+      var prevLocKeys = Object.keys(locProg);
+      for (var pk = 0; pk < prevLocKeys.length; pk++) {
+        if (acct.locationNames.indexOf(prevLocKeys[pk]) === -1) {
+          locStoreDirty = true;
         }
-      });
+      }
+      locProgressStore[pKey] = cleanedLocProg;
 
-      finalUpdated = updatedList.join(', ');
-      finalToBeUpdated = toBeUpdatedList.join(', ');
+      var rolled = computeManagementRollupFromLocations(acct, cleanedLocProg);
+      finalUpdated = rolled.updated.join(', ');
+      finalToBeUpdated = rolled.toBeUpdated.join(', ');
       finalStatus = computeSummaryStatus(
-        updatedList.length,
-        toBeUpdatedList.length,
+        rolled.updated.length,
+        rolled.toBeUpdated.length,
         acct.allOptions.length,
         false,
-        existing.status
+        existing ? existing.status : ''
       );
     } else {
-      finalStatus = 'To Be Updated';
-      finalUpdated = '';
-      finalToBeUpdated = acct.allOptions.join(', ');
+      if (locProgressStore[pKey]) {
+        delete locProgressStore[pKey];
+        locStoreDirty = true;
+      }
+
+      if (existing && existing.hasData && !forceResetAll) {
+        var validOptMap = {};
+        for (var o = 0; o < acct.allOptions.length; o++) {
+          validOptMap[acct.allOptions[o]] = true;
+        }
+
+        var updatedList = [];
+        var seenTracked = {};
+        parseList(existing.updated).forEach(function (item) {
+          if (validOptMap[item] && !seenTracked[item]) {
+            updatedList.push(item);
+            seenTracked[item] = true;
+          }
+        });
+
+        var toBeUpdatedList = [];
+        parseList(existing.toBeUpdated).forEach(function (item) {
+          if (validOptMap[item] && !seenTracked[item]) {
+            toBeUpdatedList.push(item);
+            seenTracked[item] = true;
+          }
+        });
+
+        acct.allOptions.forEach(function (opt) {
+          if (!seenTracked[opt]) {
+            toBeUpdatedList.push(opt);
+            seenTracked[opt] = true;
+          }
+        });
+
+        finalUpdated = updatedList.join(', ');
+        finalToBeUpdated = toBeUpdatedList.join(', ');
+        finalStatus = computeSummaryStatus(
+          updatedList.length,
+          toBeUpdatedList.length,
+          acct.allOptions.length,
+          false,
+          existing.status
+        );
+      } else {
+        finalStatus = 'To Be Updated';
+        finalUpdated = '';
+        finalToBeUpdated = acct.allOptions.join(', ');
+      }
     }
 
     mergedList.push({
@@ -820,6 +1140,17 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
     });
   }
 
+  var storedMgmtKeys = Object.keys(locProgressStore);
+  for (var sk = 0; sk < storedMgmtKeys.length; sk++) {
+    if (!activeMgmtKeys[storedMgmtKeys[sk]]) {
+      delete locProgressStore[storedMgmtKeys[sk]];
+      locStoreDirty = true;
+    }
+  }
+  if (locStoreDirty) {
+    saveLocationProgressStore(ss, locProgressStore);
+  }
+
   // Clear and write Summary tracking columns while leaving the Month column untouched (preserves A2 date format)
   var clearRowCount = Math.max(lastRowSummary - 1, mergedList.length, 1);
   var trackingCols = [sumColMap.propertyMgmt, sumColMap.status, sumColMap.updated, sumColMap.toBeUpdated];
@@ -828,12 +1159,12 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
   removeTrackingConditionalFormatting(summarySheet, sumColMap);
 
   if (lastRowSummary >= 2) {
-    trackingCols.forEach(function(colIdx) {
+    trackingCols.forEach(function (colIdx) {
       if (colIdx > 0) {
         summarySheet.getRange(2, colIdx, clearRowCount, 1).clearContent();
       }
     });
-    formattedCols.forEach(function(colIdx) {
+    formattedCols.forEach(function (colIdx) {
       if (colIdx > 0) {
         summarySheet.getRange(2, colIdx, clearRowCount, 1).setBackground(null);
       }
@@ -849,12 +1180,12 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
     );
 
     if (isStandardContiguous) {
-      var batchRows = mergedList.map(function(item) {
+      var batchRows = mergedList.map(function (item) {
         return [item.propertyMgmt, item.status || '', item.updated || '', item.toBeUpdated || ''];
       });
       summarySheet.getRange(2, 2, batchRows.length, 4).setValues(batchRows);
 
-      var batchBgs = mergedList.map(function(item) {
+      var batchBgs = mergedList.map(function (item) {
         return [
           getStatusBackgroundColor(item.status),
           item.updated ? STATUS_CELL_COLORS.completed : null,
@@ -864,31 +1195,31 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
       summarySheet.getRange(2, 3, batchBgs.length, 3).setBackgrounds(batchBgs);
     } else {
       summarySheet.getRange(2, sumColMap.propertyMgmt, mergedList.length, 1).setValues(
-        mergedList.map(function(item) { return [item.propertyMgmt]; })
+        mergedList.map(function (item) { return [item.propertyMgmt]; })
       );
       summarySheet.getRange(2, sumColMap.status, mergedList.length, 1).setValues(
-        mergedList.map(function(item) { return [item.status || '']; })
+        mergedList.map(function (item) { return [item.status || '']; })
       );
       summarySheet.getRange(2, sumColMap.updated, mergedList.length, 1).setValues(
-        mergedList.map(function(item) { return [item.updated || '']; })
+        mergedList.map(function (item) { return [item.updated || '']; })
       );
       summarySheet.getRange(2, sumColMap.toBeUpdated, mergedList.length, 1).setValues(
-        mergedList.map(function(item) { return [item.toBeUpdated || '']; })
+        mergedList.map(function (item) { return [item.toBeUpdated || '']; })
       );
 
       if (sumColMap.status > 0) {
         summarySheet.getRange(2, sumColMap.status, mergedList.length, 1).setBackgrounds(
-          mergedList.map(function(item) { return [getStatusBackgroundColor(item.status)]; })
+          mergedList.map(function (item) { return [getStatusBackgroundColor(item.status)]; })
         );
       }
       if (sumColMap.updated > 0) {
         summarySheet.getRange(2, sumColMap.updated, mergedList.length, 1).setBackgrounds(
-          mergedList.map(function(item) { return [item.updated ? STATUS_CELL_COLORS.completed : null]; })
+          mergedList.map(function (item) { return [item.updated ? STATUS_CELL_COLORS.completed : null]; })
         );
       }
       if (sumColMap.toBeUpdated > 0) {
         summarySheet.getRange(2, sumColMap.toBeUpdated, mergedList.length, 1).setBackgrounds(
-          mergedList.map(function(item) { return [item.toBeUpdated ? STATUS_CELL_COLORS.toBeUpdated : null]; })
+          mergedList.map(function (item) { return [item.toBeUpdated ? STATUS_CELL_COLORS.toBeUpdated : null]; })
         );
       }
     }
@@ -905,6 +1236,15 @@ function getSheetData() {
   var ss = getTargetSpreadsheet();
 
   // Dynamically synchronize and sort Summary sheet before returning data
+  if (oldKey !== normalizedNew) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[oldKey]) {
+      locStore[normalizedNew] = locStore[oldKey];
+      delete locStore[oldKey];
+      saveLocationProgressStore(ss, locStore);
+    }
+  }
+
   syncAndSortSummarySheet(ss, false);
 
   var activeAccounts = aggregateUtilData(ss);
@@ -935,7 +1275,9 @@ function getSheetData() {
     }
   }
 
-  return activeAccounts.map(function(acct, idx) {
+  var locProgressStore = getLocationProgressStore(ss);
+
+  return activeAccounts.map(function (acct, idx) {
     var propKey = acct.propertyMgmt.toUpperCase();
     var updatedItems = [];
     var toBeUpdatedItems = [];
@@ -953,10 +1295,57 @@ function getSheetData() {
     }
 
     var isCompleted = status.toLowerCase() === 'completed' || (toBeUpdatedItems.length === 0 && updatedItems.length > 0);
+    var mgmtLocProg = locProgressStore[propKey] || {};
+    var locationsWithProgress = {};
+
+    for (var l = 0; l < acct.locationNames.length; l++) {
+      var locName = acct.locationNames[l];
+      var locObj = acct.locations[locName];
+      var locUpdated = [];
+      var locToBeUpdated = [];
+      var locCompleted = false;
+
+      if (!acct.hasCustomLocations && locName === 'Default') {
+        locUpdated = updatedItems.slice();
+        locToBeUpdated = toBeUpdatedItems.slice();
+        locCompleted = isCompleted;
+      } else {
+        var savedLocList = Array.isArray(mgmtLocProg[locName]) ? mgmtLocProg[locName] : [];
+        for (var u = 0; u < savedLocList.length; u++) {
+          if (locObj.allOptions.indexOf(savedLocList[u]) !== -1 && locUpdated.indexOf(savedLocList[u]) === -1) {
+            locUpdated.push(savedLocList[u]);
+          }
+        }
+        for (var o = 0; o < locObj.allOptions.length; o++) {
+          var opt = locObj.allOptions[o];
+          if (locUpdated.indexOf(opt) === -1) {
+            locToBeUpdated.push(opt);
+          }
+        }
+        locCompleted = (locObj.allOptions.length > 0 && locToBeUpdated.length === 0 && locUpdated.length > 0);
+      }
+
+      locationsWithProgress[locName] = {
+        name: locObj.name,
+        recs: locObj.recs,
+        earliestPrdDate: locObj.earliestPrdDate,
+        allOptions: locObj.allOptions,
+        eleCompanies: locObj.eleCompanies,
+        ccas: locObj.ccas,
+        electricZones: locObj.electricZones,
+        gas: locObj.gas,
+        gasZones: locObj.gasZones,
+        gasBtus: locObj.gasBtus,
+        updated: locUpdated,
+        toBeUpdated: locToBeUpdated,
+        isCompleted: locCompleted
+      };
+    }
 
     return {
       rowIndex: summaryMap[propKey] ? summaryMap[propKey].rowIndex : (idx + 2),
       propertyMgmt: acct.propertyMgmt,
+      allRecs: acct.allRecs,
       earliestPrdDate: acct.earliestPrdDate,
       allOptions: acct.allOptions,
       updated: updatedItems,
@@ -968,7 +1357,10 @@ function getSheetData() {
       electricZones: acct.electricZones,
       gas: acct.gas,
       gasZones: acct.gasZones,
-      gasBtus: acct.gasBtus
+      gasBtus: acct.gasBtus,
+      locationNames: acct.locationNames,
+      hasCustomLocations: acct.hasCustomLocations,
+      locations: locationsWithProgress
     };
   });
 }
@@ -1012,8 +1404,10 @@ function findOrCreateSummaryRow(summarySheet, sumColMap, propertyName) {
 
 /**
  * Updates Status, Updated, and To Be Updated in 'Summary'.
+ * When custom locations exist for a management, persists the target location's chip state
+ * and rolls up all locations so a shared utility only marks Completed once every location completes it.
  */
-function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isCompleted) {
+function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isCompleted, locationName) {
   var ss = getTargetSpreadsheet();
   var summarySheet = getSummarySheet(ss);
 
@@ -1023,14 +1417,83 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
 
   var sumColMap = getSummaryColumnMap(summarySheet);
   var rowIndex = findOrCreateSummaryRow(summarySheet, sumColMap, propertyName);
+  var targetKey = String(propertyName || '').trim().toUpperCase();
+  var activeAccounts = aggregateUtilData(ss);
+  var targetAcct = null;
+  for (var i = 0; i < activeAccounts.length; i++) {
+    if (activeAccounts[i].propertyMgmt.toUpperCase() === targetKey) {
+      targetAcct = activeAccounts[i];
+      break;
+    }
+  }
 
-  var updatedStr = (updatedItems && updatedItems.length > 0) ? updatedItems.join(', ') : '';
-  var toBeUpdatedStr = (toBeUpdatedItems && toBeUpdatedItems.length > 0) ? toBeUpdatedItems.join(', ') : '';
+  var locKeyName = locationName ? String(locationName).trim() : 'Default';
+  if (targetAcct && targetAcct.hasCustomLocations && targetAcct.locations[locKeyName]) {
+    var locBucket = targetAcct.locations[locKeyName];
+    var locUpdated = [];
+    if (isCompleted) {
+      locUpdated = locBucket.allOptions.slice();
+    } else {
+      var incomingUpdated = Array.isArray(updatedItems) ? updatedItems : [];
+      for (var u = 0; u < incomingUpdated.length; u++) {
+        if (locBucket.allOptions.indexOf(incomingUpdated[u]) !== -1 && locUpdated.indexOf(incomingUpdated[u]) === -1) {
+          locUpdated.push(incomingUpdated[u]);
+        }
+      }
+    }
+    var locToBeUpdated = locBucket.allOptions.filter(function (opt) {
+      return locUpdated.indexOf(opt) === -1;
+    });
+    var locIsCompleted = (locBucket.allOptions.length > 0 && locToBeUpdated.length === 0 && locUpdated.length > 0);
+
+    var store = getLocationProgressStore(ss);
+    if (!store[targetKey] || typeof store[targetKey] !== 'object') {
+      store[targetKey] = {};
+    }
+    store[targetKey][locKeyName] = locUpdated;
+    saveLocationProgressStore(ss, store);
+
+    var rolled = computeManagementRollupFromLocations(targetAcct, store[targetKey]);
+    var rolledStatus = computeSummaryStatus(
+      rolled.updated.length,
+      rolled.toBeUpdated.length,
+      targetAcct.allOptions.length,
+      false,
+      ''
+    );
+
+    removeTrackingConditionalFormatting(summarySheet, sumColMap);
+    applySummaryRowFormatting(
+      summarySheet,
+      sumColMap,
+      rowIndex,
+      rolledStatus,
+      rolled.updated.join(', '),
+      rolled.toBeUpdated.join(', ')
+    );
+
+    return {
+      success: true,
+      status: rolledStatus,
+      updated: rolled.updated,
+      toBeUpdated: rolled.toBeUpdated,
+      isCompleted: (rolledStatus === 'Completed'),
+      locationName: locKeyName,
+      locationUpdated: locUpdated,
+      locationToBeUpdated: locToBeUpdated,
+      locationIsCompleted: locIsCompleted
+    };
+  }
+
+  var safeUpdated = Array.isArray(updatedItems) ? updatedItems : [];
+  var safeToBeUpdated = Array.isArray(toBeUpdatedItems) ? toBeUpdatedItems : [];
+  var updatedStr = (safeUpdated.length > 0) ? safeUpdated.join(', ') : '';
+  var toBeUpdatedStr = (safeToBeUpdated.length > 0) ? safeToBeUpdated.join(', ') : '';
 
   var statusStr = computeSummaryStatus(
-    updatedItems.length,
-    toBeUpdatedItems.length,
-    updatedItems.length + toBeUpdatedItems.length,
+    safeUpdated.length,
+    safeToBeUpdated.length,
+    safeUpdated.length + safeToBeUpdated.length,
     isCompleted,
     ''
   );
@@ -1041,9 +1504,13 @@ function updateSummaryProperty(propertyName, updatedItems, toBeUpdatedItems, isC
   return {
     success: true,
     status: statusStr,
-    updated: updatedItems,
-    toBeUpdated: toBeUpdatedItems,
-    isCompleted: (statusStr === 'Completed')
+    updated: safeUpdated,
+    toBeUpdated: safeToBeUpdated,
+    isCompleted: (statusStr === 'Completed'),
+    locationName: 'Default',
+    locationUpdated: safeUpdated,
+    locationToBeUpdated: safeToBeUpdated,
+    locationIsCompleted: (statusStr === 'Completed')
   };
 }
 
@@ -1060,9 +1527,9 @@ function resetAllManagements() {
 }
 
 /**
- * Resets a single property management row to its initial default state from 'RMO Util Data'.
+ * Resets a single property management row (or a single Location within it) to its default state.
  */
-function resetSingleManagement(propertyName) {
+function resetSingleManagement(propertyName, locationName) {
   var ss = getTargetSpreadsheet();
   var summarySheet = getSummarySheet(ss);
 
@@ -1072,17 +1539,60 @@ function resetSingleManagement(propertyName) {
 
   var activeAccounts = aggregateUtilData(ss);
   var targetKey = propertyName.trim().toUpperCase();
-  var uniqueOpts = [];
+  var targetAcct = null;
 
   for (var i = 0; i < activeAccounts.length; i++) {
     if (activeAccounts[i].propertyMgmt.toUpperCase() === targetKey) {
-      uniqueOpts = activeAccounts[i].allOptions.slice();
+      targetAcct = activeAccounts[i];
       break;
     }
   }
 
   var sumColMap = getSummaryColumnMap(summarySheet);
   var sumRowIdx = findOrCreateSummaryRow(summarySheet, sumColMap, propertyName);
+  var locKeyName = locationName ? String(locationName).trim() : 'Default';
+
+  if (targetAcct && targetAcct.hasCustomLocations && targetAcct.locations[locKeyName]) {
+    var store = getLocationProgressStore(ss);
+    if (!store[targetKey] || typeof store[targetKey] !== 'object') {
+      store[targetKey] = {};
+    }
+    store[targetKey][locKeyName] = [];
+    saveLocationProgressStore(ss, store);
+
+    var rolled = computeManagementRollupFromLocations(targetAcct, store[targetKey]);
+    var rolledStatus = computeSummaryStatus(
+      rolled.updated.length,
+      rolled.toBeUpdated.length,
+      targetAcct.allOptions.length,
+      false,
+      ''
+    );
+
+    removeTrackingConditionalFormatting(summarySheet, sumColMap);
+    applySummaryRowFormatting(
+      summarySheet,
+      sumColMap,
+      sumRowIdx,
+      rolledStatus,
+      rolled.updated.join(', '),
+      rolled.toBeUpdated.join(', ')
+    );
+
+    return {
+      success: true,
+      status: rolledStatus,
+      updated: rolled.updated,
+      toBeUpdated: rolled.toBeUpdated,
+      isCompleted: (rolledStatus === 'Completed'),
+      locationName: locKeyName,
+      locationUpdated: [],
+      locationToBeUpdated: targetAcct.locations[locKeyName].allOptions.slice(),
+      locationIsCompleted: false
+    };
+  }
+
+  var uniqueOpts = targetAcct ? targetAcct.allOptions.slice() : [];
   var toBeUpdatedStr = uniqueOpts.join(', ');
   removeTrackingConditionalFormatting(summarySheet, sumColMap);
   applySummaryRowFormatting(summarySheet, sumColMap, sumRowIdx, 'To Be Updated', '', toBeUpdatedStr);
@@ -1091,7 +1601,12 @@ function resetSingleManagement(propertyName) {
     success: true,
     status: 'To Be Updated',
     updated: [],
-    toBeUpdated: uniqueOpts
+    toBeUpdated: uniqueOpts,
+    isCompleted: false,
+    locationName: 'Default',
+    locationUpdated: [],
+    locationToBeUpdated: uniqueOpts,
+    locationIsCompleted: false
   };
 }
 
@@ -1176,6 +1691,15 @@ function renamePropertyAccount(oldName, newName) {
     }
   }
 
+  if (oldKey !== normalizedNew) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[oldKey]) {
+      locStore[normalizedNew] = locStore[oldKey];
+      delete locStore[oldKey];
+      saveLocationProgressStore(ss, locStore);
+    }
+  }
+
   syncAndSortSummarySheet(ss, false);
 
   return {
@@ -1194,7 +1718,7 @@ function writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, origin
   var summarySheet = getSummarySheet(ss);
   var monthFormat = resolveRetiredMonthNumberFormat(summarySheet, retiredSheet, retColMap);
 
-  rows.sort(function(a, b) {
+  rows.sort(function (a, b) {
     var keyA = parseMonthRetiredSortKey(a[retColMap.monthRetired - 1]);
     var keyB = parseMonthRetiredSortKey(b[retColMap.monthRetired - 1]);
     if (keyA !== keyB) return keyA - keyB;
@@ -1271,7 +1795,7 @@ function retirePropertyAccount(propertyName) {
     var sumColMap = getSummaryColumnMap(summarySheet);
     var sumMonthCell = summarySheet.getRange(2, sumColMap.month);
     monthRetiredDate = normalizeMonthStartDate(sumMonthCell.getValue()) ||
-                       normalizeMonthStartDate(sumMonthCell.getDisplayValue());
+      normalizeMonthStartDate(sumMonthCell.getDisplayValue());
   }
   if (!monthRetiredDate) {
     var now = new Date();
@@ -1316,12 +1840,345 @@ function retirePropertyAccount(propertyName) {
   }
 
   writeSortedRetiredRows(ss, retiredSheet, retColMap, rows, width, Math.max(lastRow - 1, 0));
+  if (oldKey !== normalizedNew) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[oldKey]) {
+      locStore[normalizedNew] = locStore[oldKey];
+      delete locStore[oldKey];
+      saveLocationProgressStore(ss, locStore);
+    }
+  }
+
   syncAndSortSummarySheet(ss, false);
 
   return {
     success: true,
     propertyMgmt: acctName,
     monthRetired: Utilities.formatDate(monthRetiredDate, ss.getSpreadsheetTimeZone(), 'MMMyy')
+  };
+}
+
+/**
+ * Returns a lookup map of uppercase RM ACCT names currently present in 'RMO Util Data'.
+ */
+function getUtilAccountPresenceSet(ss) {
+  var present = {};
+  var utilSheet = getUtilDataSheet(ss);
+  if (!utilSheet || utilSheet.getLastRow() < 2) return present;
+
+  var colMap = getUtilDataColumnMap(utilSheet);
+  var vals = utilSheet.getRange(2, colMap.rmAcct, utilSheet.getLastRow() - 1, 1).getDisplayValues();
+  for (var i = 0; i < vals.length; i++) {
+    var name = String(vals[i][0] || '').trim().toUpperCase();
+    if (name) present[name] = true;
+  }
+  return present;
+}
+
+/**
+ * Lists all accounts in 'Retired MGMTs' sorted Oldest -> Newest along with whether they
+ * still have rows in 'RMO Util Data'.
+ */
+function getRetiredAccounts() {
+  var ss = getTargetSpreadsheet();
+  var retiredSheet = getRetiredSheet(ss);
+  if (!retiredSheet || retiredSheet.getLastRow() < 2) {
+    return [];
+  }
+
+  var retColMap = getRetiredColumnMap(retiredSheet);
+  var lastRow = retiredSheet.getLastRow();
+  var width = Math.max(retiredSheet.getLastColumn(), retColMap.retired, retColMap.monthRetired, 2);
+  var rawVals = retiredSheet.getRange(2, 1, lastRow - 1, width).getValues();
+  var dispVals = retiredSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+  var utilAcctSet = getUtilAccountPresenceSet(ss);
+
+  var items = [];
+  for (var i = 0; i < rawVals.length; i++) {
+    var name = String(dispVals[i][retColMap.retired - 1] || '').trim().toUpperCase();
+    if (!name) continue;
+    var monthDisplay = String(dispVals[i][retColMap.monthRetired - 1] || '').trim();
+    var sortKey = parseMonthRetiredSortKey(rawVals[i][retColMap.monthRetired - 1] || monthDisplay);
+
+    items.push({
+      propertyMgmt: name,
+      monthRetired: monthDisplay,
+      sortKey: sortKey,
+      hasUtilData: Boolean(utilAcctSet[name])
+    });
+  }
+
+  items.sort(function (a, b) {
+    if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+    return naturalSort(a.propertyMgmt, b.propertyMgmt);
+  });
+
+  return items.map(function (it) {
+    return {
+      propertyMgmt: it.propertyMgmt,
+      monthRetired: it.monthRetired,
+      hasUtilData: it.hasUtilData
+    };
+  });
+}
+
+/**
+ * Unretires an account by removing it from 'Retired MGMTs' and re-syncing 'Summary'.
+ */
+function unretirePropertyAccount(propertyName) {
+  var ss = getTargetSpreadsheet();
+  var acctName = String(propertyName || '').trim().toUpperCase();
+  if (!acctName) {
+    throw new Error('Account name is required.');
+  }
+
+  var retiredSheet = getRetiredSheet(ss);
+  if (!retiredSheet) {
+    throw new Error('Sheet "' + RETIRED_SHEET_NAME + '" not found.');
+  }
+
+  var lastRow = retiredSheet.getLastRow();
+  if (lastRow >= 2) {
+    var retColMap = getRetiredColumnMap(retiredSheet);
+    var width = Math.max(retiredSheet.getLastColumn(), retColMap.retired, retColMap.monthRetired, 2);
+    var existingRows = retiredSheet.getRange(2, 1, lastRow - 1, width).getValues();
+    var keptRows = [];
+    var removed = false;
+
+    for (var i = 0; i < existingRows.length; i++) {
+      var row = existingRows[i];
+      var existingName = String(row[retColMap.retired - 1] || '').trim().toUpperCase();
+      var rawMonth = row[retColMap.monthRetired - 1];
+      if (!existingName && (rawMonth === '' || rawMonth === null || rawMonth === undefined)) continue;
+
+      if (existingName === acctName) {
+        removed = true;
+        continue;
+      }
+      row[retColMap.retired - 1] = existingName;
+      keptRows.push(row);
+    }
+
+    if (!removed) {
+      throw new Error('Account "' + acctName + '" was not found in ' + retiredSheet.getName() + '.');
+    }
+
+    writeSortedRetiredRows(ss, retiredSheet, retColMap, keptRows, width, lastRow - 1);
+  }
+
+  syncAndSortSummarySheet(ss, false);
+  var utilAcctSet = getUtilAccountPresenceSet(ss);
+
+  return {
+    success: true,
+    propertyMgmt: acctName,
+    hasUtilData: Boolean(utilAcctSet[acctName])
+  };
+}
+
+/**
+ * Returns all valid REC# values (trimmed string, lookup map uppercase -> original) belonging to a management in 'RMO Util Data'.
+ */
+function getRecNumbersForManagement(ss, propertyMgmt) {
+  var utilSheet = getUtilDataSheet(ss);
+  if (!utilSheet || utilSheet.getLastRow() < 2) {
+    return {};
+  }
+
+  var targetKey = String(propertyMgmt || '').trim().toUpperCase();
+  var colMap = getUtilDataColumnMap(utilSheet);
+  var maxCol = Math.max(colMap.recNum, colMap.rmAcct);
+  var vals = utilSheet.getRange(2, 1, utilSheet.getLastRow() - 1, maxCol).getDisplayValues();
+  var recMap = {};
+
+  for (var i = 0; i < vals.length; i++) {
+    var acct = String(vals[i][colMap.rmAcct - 1] || '').trim().toUpperCase();
+    if (acct !== targetKey) continue;
+    var recVal = String(vals[i][colMap.recNum - 1] || '').trim();
+    if (recVal) {
+      recMap[recVal.toUpperCase()] = recVal;
+    }
+  }
+
+  return recMap;
+}
+
+/**
+ * Adds a custom Location and binds one or more REC# account numbers to it in the 'Locations' tab.
+ */
+function addLocationMapping(propertyMgmt, locationName, accountNumbersRaw) {
+  var ss = getTargetSpreadsheet();
+  var trimmedMgmt = String(propertyMgmt || '').trim();
+  var trimmedLoc = String(locationName || '').trim();
+
+  if (!trimmedMgmt) {
+    throw new Error('Management account is required.');
+  }
+  if (!trimmedLoc) {
+    throw new Error('Location name is required.');
+  }
+  if (trimmedLoc.toUpperCase() === 'DEFAULT') {
+    throw new Error('"Default" is reserved and cannot be added as a custom location.');
+  }
+
+  var rawTokens = String(accountNumbersRaw || '')
+    .split(/[\s,;]+/)
+    .map(function (s) { return s.trim(); })
+    .filter(function (s) { return s.length > 0; });
+
+  var parsedRecs = [];
+  var seenInput = {};
+  for (var i = 0; i < rawTokens.length; i++) {
+    var k = rawTokens[i].toUpperCase();
+    if (!seenInput[k]) {
+      seenInput[k] = true;
+      parsedRecs.push(rawTokens[i]);
+    }
+  }
+
+  if (parsedRecs.length === 0) {
+    throw new Error('Please enter at least one account number (REC#).');
+  }
+
+  var mgmtRecMap = getRecNumbersForManagement(ss, trimmedMgmt);
+  var invalidRecs = [];
+  var canonicalRecs = [];
+
+  for (var j = 0; j < parsedRecs.length; j++) {
+    var recKey = parsedRecs[j].toUpperCase();
+    if (!mgmtRecMap[recKey]) {
+      invalidRecs.push(parsedRecs[j]);
+    } else {
+      canonicalRecs.push(mgmtRecMap[recKey]);
+    }
+  }
+
+  if (invalidRecs.length > 0) {
+    throw new Error('Account number(s) not found under ' + trimmedMgmt + ' in RMO Util Data: ' + invalidRecs.join(', '));
+  }
+
+  var existingAssignments = getLocationAssignmentsMap(ss);
+  var recToLocation = existingAssignments.recToLocation;
+  var newRows = [];
+  var addedRecs = [];
+
+  for (var r = 0; r < canonicalRecs.length; r++) {
+    var recStr = canonicalRecs[r];
+    var existingLoc = recToLocation[recStr.toUpperCase()];
+    if (existingLoc) {
+      if (existingLoc.toUpperCase() === trimmedLoc.toUpperCase()) {
+        continue;
+      }
+      throw new Error('Account ' + recStr + ' is already assigned to location "' + existingLoc + '".');
+    }
+    addedRecs.push(recStr);
+    newRows.push({ rec: recStr, loc: trimmedLoc });
+  }
+
+  if (newRows.length === 0) {
+    throw new Error('All entered account numbers are already assigned to "' + trimmedLoc + '".');
+  }
+
+  var locSheet = getOrCreateLocationsSheet(ss);
+  var locColMap = getLocationsColumnMap(locSheet);
+  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, 2);
+  var rowsToAppend = newRows.map(function (entry) {
+    var row = [];
+    for (var c = 0; c < width; c++) row.push('');
+    row[locColMap.account - 1] = entry.rec;
+    row[locColMap.location - 1] = entry.loc;
+    return row;
+  });
+
+  var startRow = Math.max(locSheet.getLastRow() + 1, 2);
+  locSheet.getRange(startRow, 1, rowsToAppend.length, width).setValues(rowsToAppend);
+
+  syncAndSortSummarySheet(ss, false);
+
+  return {
+    success: true,
+    propertyMgmt: trimmedMgmt,
+    locationName: trimmedLoc,
+    addedAccounts: addedRecs
+  };
+}
+
+/**
+ * Deletes a custom Location for a management account from the 'Locations' tab.
+ * Never allows deleting 'Default'.
+ */
+function deleteLocationMapping(propertyMgmt, locationName) {
+  var ss = getTargetSpreadsheet();
+  var trimmedMgmt = String(propertyMgmt || '').trim();
+  var trimmedLoc = String(locationName || '').trim();
+  var locKey = trimmedLoc.toUpperCase();
+
+  if (!trimmedMgmt) {
+    throw new Error('Management account is required.');
+  }
+  if (!trimmedLoc || locKey === 'DEFAULT') {
+    throw new Error('Default location cannot be deleted.');
+  }
+
+  var locSheet = getLocationsSheet(ss);
+  if (!locSheet || locSheet.getLastRow() < 2) {
+    throw new Error('Location "' + trimmedLoc + '" was not found.');
+  }
+
+  var mgmtRecMap = getRecNumbersForManagement(ss, trimmedMgmt);
+  var locColMap = getLocationsColumnMap(locSheet);
+  var lastRow = locSheet.getLastRow();
+  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, 2);
+  var existingRows = locSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+  var keptRows = [];
+  var deletedAny = false;
+
+  for (var i = 0; i < existingRows.length; i++) {
+    var row = existingRows[i];
+    var rawAcctCell = String(row[locColMap.account - 1] || '').trim();
+    var rawLoc = String(row[locColMap.location - 1] || '').trim();
+    if (!rawAcctCell && !rawLoc) continue;
+
+    if (rawLoc.toUpperCase() === locKey) {
+      var parts = parseList(rawAcctCell);
+      var remainingParts = [];
+      for (var p = 0; p < parts.length; p++) {
+        if (mgmtRecMap[parts[p].toUpperCase()]) {
+          deletedAny = true;
+        } else {
+          remainingParts.push(parts[p]);
+        }
+      }
+      if (remainingParts.length === 0) {
+        continue;
+      }
+      row[locColMap.account - 1] = remainingParts.join(', ');
+    }
+    keptRows.push(row);
+  }
+
+  if (!deletedAny) {
+    throw new Error('Location "' + trimmedLoc + '" was not found for ' + trimmedMgmt + '.');
+  }
+
+  locSheet.getRange(2, 1, lastRow - 1, width).clearContent();
+  if (keptRows.length > 0) {
+    locSheet.getRange(2, 1, keptRows.length, width).setValues(keptRows);
+  }
+
+  var mgmtKey = trimmedMgmt.toUpperCase();
+  var locStore = getLocationProgressStore(ss);
+  if (locStore[mgmtKey]) {
+    delete locStore[mgmtKey][trimmedLoc];
+    saveLocationProgressStore(ss, locStore);
+  }
+
+  syncAndSortSummarySheet(ss, false);
+
+  return {
+    success: true,
+    propertyMgmt: trimmedMgmt,
+    locationName: trimmedLoc
   };
 }
 
@@ -1340,6 +2197,15 @@ function clearUtilDataRows(ss) {
   var lastCol = Math.max(utilSheet.getLastColumn(), 1);
   if (lastRow >= 2) {
     utilSheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  }
+
+  if (oldKey !== normalizedNew) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[oldKey]) {
+      locStore[normalizedNew] = locStore[oldKey];
+      delete locStore[oldKey];
+      saveLocationProgressStore(ss, locStore);
+    }
   }
 
   syncAndSortSummarySheet(ss, false);
@@ -1440,7 +2306,16 @@ function importCsvToUtilData(csvText, clearExisting, syncAfter) {
   utilSheet.getRange(startRow, 1, rowsToWrite.length, sheetHeadersRaw.length).setValues(rowsToWrite);
 
   if (syncAfter) {
-    syncAndSortSummarySheet(ss, false);
+    if (oldKey !== normalizedNew) {
+    var locStore = getLocationProgressStore(ss);
+    if (locStore[oldKey]) {
+      locStore[normalizedNew] = locStore[oldKey];
+      delete locStore[oldKey];
+      saveLocationProgressStore(ss, locStore);
+    }
+  }
+
+  syncAndSortSummarySheet(ss, false);
   }
 
   return {
@@ -1457,7 +2332,7 @@ function importCsvToUtilData(csvText, clearExisting, syncAfter) {
 function onOpen() {
   try {
     SpreadsheetApp.getUi()
-      .createMenu('RM Checklist')
+      .createMenu('RMO MUSync Checklist')
       .addItem('Sync & Sort Summary Sheet', 'menuSyncAndSortSummarySheet')
       .addItem('Sort Retired MGMTs (Oldest -> Newest)', 'menuSortRetiredMGMTs')
       .addItem('Import CSV to RMO Util Data', 'menuOpenImportCsvDialog')
@@ -1480,13 +2355,16 @@ function onEdit(e) {
     var sheetNameLower = sheet.getName().toLowerCase();
     var utilSheet = getUtilDataSheet(sheet.getParent());
     var retiredSheet = getRetiredSheet(sheet.getParent());
+    var locationsSheet = getLocationsSheet(sheet.getParent());
 
     var isUtilEdit = utilSheet && utilSheet.getName().toLowerCase() === sheetNameLower &&
-                     e.range.getRow() >= 2 && e.range.getColumn() <= 10;
+      e.range.getRow() >= 2 && e.range.getColumn() <= 10;
     var isRetiredEdit = retiredSheet && retiredSheet.getName().toLowerCase() === sheetNameLower &&
-                        e.range.getRow() >= 2;
+      e.range.getRow() >= 2;
+    var isLocationsEdit = locationsSheet && locationsSheet.getName().toLowerCase() === sheetNameLower &&
+      e.range.getRow() >= 2;
 
-    if (isUtilEdit || isRetiredEdit) {
+    if (isUtilEdit || isRetiredEdit || isLocationsEdit) {
       syncAndSortSummarySheet(sheet.getParent(), false);
     }
   } catch (err) {
@@ -1529,27 +2407,37 @@ function menuOpenImportCsvDialog() {
     '<!DOCTYPE html><html><head><base target="_top"><style>',
     'body{font-family:Arial,sans-serif;margin:0;padding:18px;color:#0f172a;font-size:13px;}',
     '.field{margin-bottom:14px;}',
-    '.label{display:block;font-weight:700;margin-bottom:6px;font-size:12px;color:#334155;text-transform:uppercase;}',
+    '.label-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}',
+    '.label{font-weight:700;font-size:12px;color:#334155;text-transform:uppercase;}',
+    '.tip-wrap{position:relative;display:inline-flex;align-items:center;}',
+    '.tip-btn{width:17px;height:17px;border-radius:50%;border:1px solid #94a3b8;background:#f8fafc;color:#475569;font-size:11px;font-weight:700;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}',
+    '.tip-btn:hover,.tip-btn:focus{border-color:#1d4ed8;color:#1d4ed8;background:#eff6ff;outline:none;}',
+    '.tip-box{display:none;position:absolute;left:0;top:22px;width:360px;max-width:85vw;background:#0f172a;color:#f8fafc;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;font-weight:400;box-shadow:0 8px 20px rgba(15,23,42,.25);z-index:20;}',
+    '.tip-wrap:hover .tip-box,.tip-wrap:focus-within .tip-box,.tip-wrap.open .tip-box{display:block;}',
     'input[type=file]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;box-sizing:border-box;}',
     '.check{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;}',
     '.msg{display:none;padding:9px 11px;border-radius:6px;margin-top:10px;font-size:12px;line-height:1.4;}',
     '.msg.err{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}',
     '.msg.ok{display:block;background:#dcfce7;color:#15803d;border:1px solid #86efac;}',
     '.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}',
-    'button{padding:8px 15px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;}',
-    'button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}',
+    'button.action-btn{padding:8px 15px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;}',
+    'button.action-btn.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}',
     'button:disabled{opacity:.55;cursor:not-allowed;}',
     '</style></head><body>',
-    '<div class="field"><span class="label">Select CSV File</span>',
+    '<div class="field"><div class="label-row"><span class="label">Select CSV File</span>',
+    '<span id="tipWrap" class="tip-wrap"><button type="button" class="tip-btn" aria-label="How to export CSV" onclick="toggleTip(event)">i</button>',
+    '<span class="tip-box">In fP, lock into rts and use templates/export_rts_rmochecklist in a little new process. Then filter your selection by the last 2 billing months. The export can be found in the Y: drive.</span></span></div>',
     '<input type="file" id="csvFile" accept=".csv,text/csv"></div>',
     '<label class="check"><input type="checkbox" id="clearFirst" checked> Clear existing RMO Util Data rows first (keeps Row 1 headers)</label>',
     '<label class="check"><input type="checkbox" id="syncAfter" checked> Sync &amp; sort Summary sheet after import</label>',
     '<div id="statusMsg" class="msg"></div>',
     '<div class="actions">',
-    '<button type="button" onclick="google.script.host.close()">Cancel</button>',
-    '<button type="button" id="importBtn" class="primary" onclick="runImport()">Import CSV</button>',
+    '<button type="button" class="action-btn" onclick="google.script.host.close()">Cancel</button>',
+    '<button type="button" id="importBtn" class="action-btn primary" onclick="runImport()">Import CSV</button>',
     '</div>',
     '<script>',
+    'function toggleTip(e){e.stopPropagation();document.getElementById("tipWrap").classList.toggle("open");}',
+    'document.addEventListener("click",function(){var w=document.getElementById("tipWrap");if(w)w.classList.remove("open");});',
     'function showMsg(text, ok){var el=document.getElementById("statusMsg");el.className="msg "+(ok?"ok":"err");el.textContent=text;}',
     'function runImport(){',
     'var fileInput=document.getElementById("csvFile");',
@@ -1576,7 +2464,7 @@ function menuOpenImportCsvDialog() {
   ].join('');
 
   SpreadsheetApp.getUi().showModalDialog(
-    HtmlService.createHtmlOutput(html).setWidth(460).setHeight(290),
+    HtmlService.createHtmlOutput(html).setWidth(460).setHeight(330),
     'Import CSV to RMO Util Data'
   );
 }

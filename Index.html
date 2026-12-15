@@ -462,7 +462,7 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 16px;
     }
 
@@ -471,6 +471,46 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
+    }
+
+    .card-location-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 auto;
+    }
+
+    .location-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .location-select {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1e293b;
+      background: #f8fafc;
+      outline: none;
+      cursor: pointer;
+      min-width: 150px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .location-select:focus,
+    .location-select:hover:not(:disabled) {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .location-select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .prop-title {
@@ -955,6 +995,119 @@
       padding: 8px 10px;
       margin-top: 8px;
     }
+
+    .settings-divider {
+      border-top: 1px dashed var(--border);
+      margin-top: 14px;
+      padding-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary-outline {
+      padding: 8px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary-outline:hover:not(:disabled) {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .btn-secondary-outline:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .retired-list {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .retired-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .retired-row:last-child {
+      border-bottom: none;
+    }
+
+    .retired-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .retired-name-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .retired-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #0f172a;
+    }
+
+    .retired-month-badge {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .retired-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .rec-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .rec-chip {
+      padding: 3px 9px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .rec-chip:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
   </style>
 </head>
 
@@ -1118,10 +1271,82 @@
           Loading current database configuration...
         </div>
         <div id="settings-error" class="settings-error"></div>
+        <div class="settings-divider">
+          <div>
+            <div class="filter-label" style="margin-bottom:2px;">Retired Accounts</div>
+            <div class="settings-help">View or unretire accounts from <strong>Retired MGMTs</strong>.</div>
+          </div>
+          <button type="button" class="btn-secondary-outline" onclick="openManageRetiredModal()">Manage Retired Accounts</button>
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-modal-cancel" onclick="closeSettingsModal()">Cancel</button>
         <button type="button" id="btn-save-settings" class="btn-modal-primary" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Retired Accounts Modal -->
+  <div id="manage-retired-modal" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 520px;">
+      <h3 class="modal-title">Manage Retired Accounts</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        <div class="settings-help" style="margin-bottom: 10px;">
+          Unretiring removes the account from <strong>Retired MGMTs</strong> and restores it to the active checklist if it has rows in <strong>RMO Util Data</strong>.
+        </div>
+        <div id="retired-accounts-list" class="retired-list">
+          <div style="padding:18px; text-align:center; color:#64748b;">Loading retired accounts...</div>
+        </div>
+        <div id="retired-manage-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeManageRetiredModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Location Modal -->
+  <div id="add-location-modal" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 480px;">
+      <h3 class="modal-title">Add Location (<span id="add-loc-mgmt"></span>)</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        <div class="settings-field">
+          <label class="filter-label" for="add-loc-name">Location Name</label>
+          <input type="text" id="add-loc-name" class="settings-input" placeholder="e.g. Thegrove">
+        </div>
+        <div class="settings-field">
+          <label class="filter-label" for="add-loc-accounts">Account Number(s) (REC#)</label>
+          <input type="text" id="add-loc-accounts" class="settings-input" placeholder="e.g. 159 or 159, 204"
+            onkeydown="if (event.key === 'Enter') confirmAddLocation();">
+          <div id="add-loc-rec-picker" class="rec-picker"></div>
+        </div>
+        <div class="settings-help">
+          Saved to the <strong>Locations</strong> tab so CSV imports keep your assignments intact.
+        </div>
+        <div id="add-loc-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeAddLocationModal()">Cancel</button>
+        <button type="button" id="btn-save-location" class="btn-modal-primary" onclick="confirmAddLocation()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Location Modal -->
+  <div id="delete-location-modal" class="modal-backdrop">
+    <div class="modal-content">
+      <h3 class="modal-title">Delete Location (<span id="del-loc-mgmt"></span>)</h3>
+      <div class="modal-body" style="margin-bottom: 14px;">
+        <div class="settings-field">
+          <label class="filter-label" for="del-loc-select">Select Location to Delete</label>
+          <select id="del-loc-select" class="filter-select" onchange="updateDeleteLocationPreview()"></select>
+        </div>
+        <div id="del-loc-preview" class="settings-help"></div>
+        <div id="del-loc-error" class="settings-error"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeDeleteLocationModal()">Cancel</button>
+        <button type="button" id="btn-confirm-del-location" class="btn-modal-confirm" onclick="confirmDeleteLocation()">Delete Location</button>
       </div>
     </div>
   </div>
@@ -1170,6 +1395,7 @@
     let currentStatusTab = 'all';
     let searchQuery = '';
     let selectedTgtDates = new Set();
+    let selectedLocationByMgmt = {};
     let toastTimeout = null;
 
     function loadData() {
@@ -1205,20 +1431,72 @@
       });
     }
 
+    function normalizeLocationBucket(loc) {
+      return {
+        name: loc.name || 'Default',
+        recs: [...(loc.recs || [])],
+        earliestPrdDate: loc.earliestPrdDate || '',
+        allOptions: [...(loc.allOptions || [])],
+        eleCompanies: parseList(loc.eleCompanies).sort(naturalSort).join(', '),
+        ccas: sortCompanyDelimitedString(loc.ccas),
+        electricZones: sortCompanyDelimitedString(loc.electricZones),
+        gas: parseList(loc.gas).sort(naturalSort).join(', '),
+        gasZones: sortCompanyDelimitedString(loc.gasZones),
+        gasBtus: sortCompanyDelimitedString(loc.gasBtus),
+        updated: [...(loc.updated || [])],
+        toBeUpdated: [...(loc.toBeUpdated || [])],
+        savedUpdated: [...(loc.updated || [])],
+        savedToBeUpdated: [...(loc.toBeUpdated || [])],
+        isCompleted: Boolean(loc.isCompleted)
+      };
+    }
+
     function onDataLoaded(rows) {
-      const mapped = rows.map((r) => ({
-        ...r,
-        eleCompanies: parseList(r.eleCompanies).sort(naturalSort).join(', '),
-        ccas: sortCompanyDelimitedString(r.ccas),
-        electricZones: sortCompanyDelimitedString(r.electricZones),
-        gas: parseList(r.gas).sort(naturalSort).join(', '),
-        gasZones: sortCompanyDelimitedString(r.gasZones),
-        gasBtus: sortCompanyDelimitedString(r.gasBtus),
-        // Saved snapshots to track unsaved edits
-        savedUpdated: [...(r.updated || [])],
-        savedToBeUpdated: [...(r.toBeUpdated || [])],
-        isSaving: false
-      }));
+      const mapped = rows.map((r) => {
+        const locationNames = (r.locationNames && r.locationNames.length > 0) ? [...r.locationNames] : ['Default'];
+        const normalizedLocations = {};
+        locationNames.forEach((locName) => {
+          const rawLoc = (r.locations && r.locations[locName]) ? r.locations[locName] : {
+            name: locName,
+            recs: r.allRecs || [],
+            earliestPrdDate: r.earliestPrdDate,
+            allOptions: r.allOptions || [],
+            eleCompanies: r.eleCompanies,
+            ccas: r.ccas,
+            electricZones: r.electricZones,
+            gas: r.gas,
+            gasZones: r.gasZones,
+            gasBtus: r.gasBtus,
+            updated: r.updated || [],
+            toBeUpdated: r.toBeUpdated || [],
+            isCompleted: r.isCompleted
+          };
+          normalizedLocations[locName] = normalizeLocationBucket(rawLoc);
+        });
+
+        const rememberedLoc = selectedLocationByMgmt[r.propertyMgmt];
+        const selectedLocation = (rememberedLoc && normalizedLocations[rememberedLoc]) ? rememberedLoc : 'Default';
+        selectedLocationByMgmt[r.propertyMgmt] = selectedLocation;
+
+        return {
+          ...r,
+          allRecs: [...(r.allRecs || [])],
+          eleCompanies: parseList(r.eleCompanies).sort(naturalSort).join(', '),
+          ccas: sortCompanyDelimitedString(r.ccas),
+          electricZones: sortCompanyDelimitedString(r.electricZones),
+          gas: parseList(r.gas).sort(naturalSort).join(', '),
+          gasZones: sortCompanyDelimitedString(r.gasZones),
+          gasBtus: sortCompanyDelimitedString(r.gasBtus),
+          // Saved management-level snapshots
+          savedUpdated: [...(r.updated || [])],
+          savedToBeUpdated: [...(r.toBeUpdated || [])],
+          locationNames: locationNames,
+          hasCustomLocations: Boolean(r.hasCustomLocations),
+          locations: normalizedLocations,
+          selectedLocation: selectedLocation,
+          isSaving: false
+        };
+      });
 
       appData = sortProperties(mapped);
 
@@ -1549,24 +1827,33 @@
       }
 
       filteredData.forEach((item) => {
-        const hasUnsaved = !arraysEqual(item.savedUpdated, item.updated) || !arraysEqual(item.savedToBeUpdated, item.toBeUpdated);
-        const totalOpts = item.allOptions.length;
-        const updatedNum = item.updated.length;
-        const toBeUpdatedNum = item.toBeUpdated.length;
-        const isCardCompleted = item.isCompleted || (totalOpts > 0 && updatedNum === totalOpts);
-        const isCardPartially = !isCardCompleted && updatedNum > 0;
-        const canReset = (updatedNum > 0 || (item.savedUpdated || []).length > 0 || isCardCompleted) && !item.isSaving;
+        const activeLocName = item.selectedLocation || 'Default';
+        const activeLoc = (item.locations && item.locations[activeLocName])
+          ? item.locations[activeLocName]
+          : item.locations['Default'];
+
+        const hasUnsaved = !arraysEqual(activeLoc.savedUpdated, activeLoc.updated) ||
+                           !arraysEqual(activeLoc.savedToBeUpdated, activeLoc.toBeUpdated);
+        const totalOpts = activeLoc.allOptions.length;
+        const updatedNum = activeLoc.updated.length;
+        const toBeUpdatedNum = activeLoc.toBeUpdated.length;
+        const isLocCompleted = activeLoc.isCompleted || (totalOpts > 0 && updatedNum === totalOpts);
+        const isLocPartially = !isLocCompleted && updatedNum > 0;
+        const isMgmtCompleted = item.isCompleted || (item.allOptions.length > 0 && (item.savedUpdated || []).length === item.allOptions.length);
+        const isMgmtPartially = !isMgmtCompleted && ((item.savedUpdated || []).length > 0 || (item.status || '').toLowerCase().includes('partially'));
+
+        const canReset = (updatedNum > 0 || (activeLoc.savedUpdated || []).length > 0 || isLocCompleted) && !item.isSaving;
         const canSave = updatedNum > 0 && hasUnsaved && !item.isSaving;
-        const canCompleteAll = !isCardCompleted && !item.isSaving;
+        const canCompleteAll = !isLocCompleted && !item.isSaving && (!item.hasCustomLocations || totalOpts > 0);
 
         const card = document.createElement('div');
-        card.className = `card ${isCardCompleted ? 'completed' : ''}`;
+        card.className = `card ${isMgmtCompleted ? 'completed' : ''}`;
 
-        // Render chips: RED if pending in "toBeUpdated", GREEN if completed in "updated"
+        // Render chips for the active location: RED if pending, GREEN if completed
         let pillsHtml = '';
-        if (item.allOptions && item.allOptions.length > 0) {
-          pillsHtml = item.allOptions.map((opt) => {
-            const isDone = item.updated.includes(opt);
+        if (activeLoc.allOptions && activeLoc.allOptions.length > 0) {
+          pillsHtml = activeLoc.allOptions.map((opt) => {
+            const isDone = activeLoc.updated.includes(opt);
             const safeOpt = escapeHtml(opt);
             return `
               <label class="pill ${isDone ? 'completed' : 'pending'}">
@@ -1576,22 +1863,35 @@
             `;
           }).join('');
         } else {
-          pillsHtml = `<span style="font-size:0.85rem; color:#94a3b8;">No utility companies listed for this property.</span>`;
+          pillsHtml = `<span style="font-size:0.85rem; color:#94a3b8;">No utility companies listed for ${escapeHtml(activeLoc.name)}.</span>`;
         }
 
-        // Header Status Badge
+        // Header Status Badge (reflects management-level Summary status or unsaved local edits)
         let statusBadgeHtml = '';
         if (hasUnsaved) {
           statusBadgeHtml = `<span class="badge-status unsaved">Unsaved Changes</span>`;
-        } else if (isCardCompleted) {
+        } else if (isMgmtCompleted) {
           statusBadgeHtml = `<span class="badge-status completed">Completed</span>`;
-        } else if (isCardPartially) {
+        } else if (isMgmtPartially) {
           statusBadgeHtml = `<span class="badge-status partially-completed">Partially Completed</span>`;
         } else {
           statusBadgeHtml = `<span class="badge-status to-be-updated">To Be Updated</span>`;
         }
 
+        const customLocs = (item.locationNames || ['Default']).filter(n => n !== 'Default');
+        const locOptionsHtml = (item.locationNames || ['Default']).map((locName) => {
+          const isSel = locName === activeLoc.name;
+          return `<option value="${escapeHtml(locName)}" ${isSel ? 'selected' : ''}>${escapeHtml(locName)}</option>`;
+        }).join('') +
+          `<option value="__ADD__">+ Add New Location</option>` +
+          `<option value="__DELETE__" ${customLocs.length === 0 ? 'disabled' : ''}>- Delete Location</option>`;
+
         const saveButtonText = item.isSaving ? 'Saving...' : 'Save';
+        const locSuffix = item.hasCustomLocations ? ` in ${escapeHtml(activeLoc.name)}` : '';
+        const summaryNote = (item.hasCustomLocations && !hasUnsaved && item.status)
+          ? ` (Summary: ${escapeHtml(item.status)})`
+          : '';
+        const earliestPrdDisplay = activeLoc.earliestPrdDate || item.earliestPrdDate || '';
 
         card.innerHTML = `
           <div class="card-header">
@@ -1628,9 +1928,18 @@
                 </button>
               </span>
             </div>
+            <div class="card-location-control">
+              <span class="location-label">Location</span>
+              <select
+                class="location-select"
+                aria-label="Location for ${escapeHtml(item.propertyMgmt)}"
+                ${item.isSaving ? 'disabled' : ''}
+                onchange="onCardLocationChange('${escapeJs(item.propertyMgmt)}', this.value, this)"
+              >${locOptionsHtml}</select>
+            </div>
             <div class="header-badges">
               ${statusBadgeHtml}
-              <span class="badge-date">Earliest Prd: ${escapeHtml(String(item.earliestPrdDate))}</span>
+              <span class="badge-date">Earliest Prd: ${escapeHtml(String(earliestPrdDisplay))}</span>
             </div>
           </div>
 
@@ -1644,24 +1953,24 @@
 
           <!-- 3-Column Info Cards Grid -->
           <div class="info-grid">
-            ${item.eleCompanies ? `<div class="info-item"><span class="info-label">ELE COMPANIES</span><div class="info-val">${escapeHtml(item.eleCompanies)}</div></div>` : ''}
-            ${item.ccas ? `<div class="info-item"><span class="info-label">CCA'S</span><div class="info-val">${escapeHtml(item.ccas)}</div></div>` : ''}
-            ${item.electricZones ? `<div class="info-item"><span class="info-label">ELECTRIC ZONES</span><div class="info-val">${escapeHtml(item.electricZones)}</div></div>` : ''}
-            ${item.gas ? `<div class="info-item"><span class="info-label">GAS COMPANIES</span><div class="info-val">${escapeHtml(item.gas)}</div></div>` : ''}
-            ${item.gasZones ? `<div class="info-item"><span class="info-label">GAS ZONES</span><div class="info-val">${escapeHtml(item.gasZones)}</div></div>` : ''}
-            ${item.gasBtus ? `<div class="info-item"><span class="info-label">GAS BTUS</span><div class="info-val">${escapeHtml(item.gasBtus)}</div></div>` : ''}
+            ${activeLoc.eleCompanies ? `<div class="info-item"><span class="info-label">ELE COMPANIES</span><div class="info-val">${escapeHtml(activeLoc.eleCompanies)}</div></div>` : ''}
+            ${activeLoc.ccas ? `<div class="info-item"><span class="info-label">CCA'S</span><div class="info-val">${escapeHtml(activeLoc.ccas)}</div></div>` : ''}
+            ${activeLoc.electricZones ? `<div class="info-item"><span class="info-label">ELECTRIC ZONES</span><div class="info-val">${escapeHtml(activeLoc.electricZones)}</div></div>` : ''}
+            ${activeLoc.gas ? `<div class="info-item"><span class="info-label">GAS COMPANIES</span><div class="info-val">${escapeHtml(activeLoc.gas)}</div></div>` : ''}
+            ${activeLoc.gasZones ? `<div class="info-item"><span class="info-label">GAS ZONES</span><div class="info-val">${escapeHtml(activeLoc.gasZones)}</div></div>` : ''}
+            ${activeLoc.gasBtus ? `<div class="info-item"><span class="info-label">GAS BTUS</span><div class="info-val">${escapeHtml(activeLoc.gasBtus)}</div></div>` : ''}
           </div>
 
           <!-- Status Bar -->
           <div class="status-bar">
             <div class="status-text">
               ${hasUnsaved
-            ? `<span style="color:#b45309;">Unsaved changes (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
-            : (isCardCompleted
-              ? `<span style="color:var(--success-text);">Completed in Summary Sheet</span>`
-              : (isCardPartially
-                ? `<span style="color:var(--partially-text);">Partially Completed (${updatedNum} of ${totalOpts} updated)</span>`
-                : `<span style="color:var(--pending-text);">To be updated (0 of ${totalOpts} completed)</span>`))}
+            ? `<span style="color:#b45309;">Unsaved changes${locSuffix} (${updatedNum} completed, ${toBeUpdatedNum} to be updated)</span>`
+            : (isLocCompleted
+              ? `<span style="color:var(--success-text);">Completed${locSuffix}${summaryNote || ' in Summary Sheet'}</span>`
+              : (isLocPartially
+                ? `<span style="color:var(--partially-text);">Partially Completed${locSuffix} (${updatedNum} of ${totalOpts} updated)${summaryNote}</span>`
+                : `<span style="color:var(--pending-text);">To be updated${locSuffix} (0 of ${totalOpts} completed)${summaryNote}</span>`))}
             </div>
             <div class="status-actions">
               <button
@@ -1681,13 +1990,58 @@
                 class="btn-complete"
                 ${canCompleteAll ? '' : 'disabled'}
                 onclick="toggleComplete('${escapeJs(item.propertyMgmt)}', true)"
-              >${isCardCompleted ? 'Completed' : 'Complete All'}</button>
+              >${isLocCompleted ? 'Completed' : 'Complete All'}</button>
             </div>
           </div>
         `;
 
         list.appendChild(card);
       });
+    }
+
+    function getActiveLocationBucket(item) {
+      if (!item || !item.locations) return null;
+      const locName = item.selectedLocation || 'Default';
+      return item.locations[locName] || item.locations['Default'] || null;
+    }
+
+    function onCardLocationChange(propertyName, value, selectEl) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      if (value === '__ADD__') {
+        selectEl.value = item.selectedLocation || 'Default';
+        openAddLocationModal(propertyName);
+        return;
+      }
+      if (value === '__DELETE__') {
+        selectEl.value = item.selectedLocation || 'Default';
+        openDeleteLocationModal(propertyName);
+        return;
+      }
+
+      item.selectedLocation = value;
+      selectedLocationByMgmt[propertyName] = value;
+      renderCards();
+    }
+
+    function applyServerPropertyResponse(item, activeLoc, res) {
+      if (!res) return;
+      const locUpdated = Array.isArray(res.locationUpdated) ? res.locationUpdated : [...activeLoc.updated];
+      const locToBeUpdated = Array.isArray(res.locationToBeUpdated) ? res.locationToBeUpdated : [...activeLoc.toBeUpdated];
+
+      activeLoc.updated = [...locUpdated];
+      activeLoc.toBeUpdated = [...locToBeUpdated];
+      activeLoc.savedUpdated = [...locUpdated];
+      activeLoc.savedToBeUpdated = [...locToBeUpdated];
+      activeLoc.isCompleted = Boolean(res.locationIsCompleted);
+
+      item.updated = Array.isArray(res.updated) ? [...res.updated] : [...locUpdated];
+      item.toBeUpdated = Array.isArray(res.toBeUpdated) ? [...res.toBeUpdated] : [...locToBeUpdated];
+      item.savedUpdated = [...item.updated];
+      item.savedToBeUpdated = [...item.toBeUpdated];
+      item.status = res.status || 'To Be Updated';
+      item.isCompleted = Boolean(res.isCompleted);
     }
 
     function updateTabCounter(filterKey, count) {
@@ -1699,95 +2053,89 @@
       tab.innerText = `${baseLabel} (${count})`;
     }
 
-    /* Toggling a pill: moves between toBeUpdated and updated (Requirement 3) */
+    /* Toggling a pill: moves between toBeUpdated and updated for the active location */
     function togglePill(propertyName, encodedOption, isChecked) {
       const option = decodeURIComponent(encodedOption);
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item) return;
+      const activeLoc = getActiveLocationBucket(item);
+      if (!item || !activeLoc) return;
 
-      if (!item.updated) item.updated = [];
-      if (!item.toBeUpdated) item.toBeUpdated = [];
+      if (!activeLoc.updated) activeLoc.updated = [];
+      if (!activeLoc.toBeUpdated) activeLoc.toBeUpdated = [];
 
       if (isChecked) {
-        // Move to Updated
-        if (!item.updated.includes(option)) item.updated.push(option);
-        item.toBeUpdated = item.toBeUpdated.filter(o => o !== option);
+        if (!activeLoc.updated.includes(option)) activeLoc.updated.push(option);
+        activeLoc.toBeUpdated = activeLoc.toBeUpdated.filter(o => o !== option);
       } else {
-        // Move back to To Be Updated
-        if (!item.toBeUpdated.includes(option)) item.toBeUpdated.push(option);
-        item.updated = item.updated.filter(o => o !== option);
+        if (!activeLoc.toBeUpdated.includes(option)) activeLoc.toBeUpdated.push(option);
+        activeLoc.updated = activeLoc.updated.filter(o => o !== option);
       }
 
-      item.isCompleted = (item.toBeUpdated.length === 0 && item.updated.length > 0);
+      activeLoc.isCompleted = (activeLoc.toBeUpdated.length === 0 && activeLoc.updated.length > 0);
       renderCards();
     }
 
-    /* Reset card chips back to all uncompleted (and sync to Summary if previously saved) */
+    /* Reset active location chips back to all uncompleted (and sync to Summary if previously saved) */
     function resetCardPills(propertyName) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item || item.isSaving) return;
+      const activeLoc = getActiveLocationBucket(item);
+      if (!item || !activeLoc || item.isSaving) return;
 
-      const hadSavedState = (item.savedUpdated && item.savedUpdated.length > 0) ||
-                            (item.status || '').toLowerCase() === 'completed';
+      const hadSavedState = (activeLoc.savedUpdated && activeLoc.savedUpdated.length > 0) ||
+                            activeLoc.isCompleted ||
+                            (!item.hasCustomLocations && (item.status || '').toLowerCase() === 'completed');
 
       if (!hadSavedState) {
-        item.updated = [];
-        item.toBeUpdated = [...item.allOptions];
-        item.isCompleted = false;
+        activeLoc.updated = [];
+        activeLoc.toBeUpdated = [...activeLoc.allOptions];
+        activeLoc.isCompleted = false;
         renderCards();
         return;
       }
 
-      const prevUpdated = [...(item.updated || [])];
-      const prevToBeUpdated = [...(item.toBeUpdated || [])];
-      const prevIsCompleted = item.isCompleted;
+      const prevUpdated = [...(activeLoc.updated || [])];
+      const prevToBeUpdated = [...(activeLoc.toBeUpdated || [])];
+      const prevIsCompleted = activeLoc.isCompleted;
 
       item.isSaving = true;
-      item.updated = [];
-      item.toBeUpdated = [...item.allOptions];
-      item.isCompleted = false;
+      activeLoc.updated = [];
+      activeLoc.toBeUpdated = [...activeLoc.allOptions];
+      activeLoc.isCompleted = false;
       renderCards();
 
       google.script.run
         .withSuccessHandler(function (res) {
           item.isSaving = false;
-          item.updated = [];
-          item.toBeUpdated = [...(res && res.toBeUpdated ? res.toBeUpdated : item.allOptions)];
-          item.savedUpdated = [];
-          item.savedToBeUpdated = [...item.toBeUpdated];
-          item.status = (res && res.status) ? res.status : 'To Be Updated';
-          item.isCompleted = false;
+          applyServerPropertyResponse(item, activeLoc, res);
           renderCards();
           showSyncToast('Account reset to To Be Updated');
         })
         .withFailureHandler(function (err) {
           item.isSaving = false;
-          item.updated = prevUpdated;
-          item.toBeUpdated = prevToBeUpdated;
-          item.isCompleted = prevIsCompleted;
+          activeLoc.updated = prevUpdated;
+          activeLoc.toBeUpdated = prevToBeUpdated;
+          activeLoc.isCompleted = prevIsCompleted;
           renderCards();
           alert('Failed to reset: ' + err.message);
         })
-        .resetSingleManagement(propertyName);
+        .resetSingleManagement(propertyName, activeLoc.name);
     }
 
-    /* Manual Save Selection (writes Updated & To Be Updated to Summary Sheet) */
+    /* Manual Save Selection (persists active location and rolls up to Summary Sheet) */
     function saveCardPills(propertyName) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item || item.isSaving) return;
+      const activeLoc = getActiveLocationBucket(item);
+      if (!item || !activeLoc || item.isSaving) return;
 
       item.isSaving = true;
       renderCards();
 
-      const isComp = (item.toBeUpdated.length === 0 && item.updated.length > 0);
+      const isComp = (activeLoc.toBeUpdated.length === 0 && activeLoc.updated.length > 0);
 
       google.script.run
         .withSuccessHandler(function (res) {
           item.isSaving = false;
-          item.savedUpdated = [...item.updated];
-          item.savedToBeUpdated = [...item.toBeUpdated];
-          item.status = res.status;
-          item.isCompleted = res.isCompleted;
+          applyServerPropertyResponse(item, activeLoc, res);
           renderCards();
           showSyncToast('Saved updates to Summary Sheet');
         })
@@ -1796,23 +2144,28 @@
           renderCards();
           alert('Failed to save: ' + err.message);
         })
-        .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, isComp);
+        .updateSummaryProperty(propertyName, activeLoc.updated, activeLoc.toBeUpdated, isComp, activeLoc.name);
     }
 
-    /* Complete / Uncomplete (Auto-Saves to Summary Sheet) */
+    /* Complete All (Auto-Saves active location and rolls up to Summary Sheet) */
     function toggleComplete(propertyName, newStatus) {
       const item = appData.find(r => r.propertyMgmt === propertyName);
-      if (!item || item.isSaving) return;
+      const activeLoc = getActiveLocationBucket(item);
+      if (!item || !activeLoc || item.isSaving) return;
+
+      const prevUpdated = [...(activeLoc.updated || [])];
+      const prevToBeUpdated = [...(activeLoc.toBeUpdated || [])];
+      const prevIsCompleted = activeLoc.isCompleted;
 
       item.isSaving = true;
       if (newStatus) {
-        item.updated = [...item.allOptions];
-        item.toBeUpdated = [];
-        item.isCompleted = true;
+        activeLoc.updated = [...activeLoc.allOptions];
+        activeLoc.toBeUpdated = [];
+        activeLoc.isCompleted = true;
       } else {
-        item.updated = [];
-        item.toBeUpdated = [...item.allOptions];
-        item.isCompleted = false;
+        activeLoc.updated = [];
+        activeLoc.toBeUpdated = [...activeLoc.allOptions];
+        activeLoc.isCompleted = false;
       }
 
       renderCards();
@@ -1820,19 +2173,19 @@
       google.script.run
         .withSuccessHandler(function (res) {
           item.isSaving = false;
-          item.savedUpdated = [...item.updated];
-          item.savedToBeUpdated = [...item.toBeUpdated];
-          item.status = res.status;
-          item.isCompleted = res.isCompleted;
+          applyServerPropertyResponse(item, activeLoc, res);
           renderCards();
           showSyncToast(newStatus ? 'Completed in Summary Sheet' : 'Status updated in Summary Sheet');
         })
         .withFailureHandler(function (err) {
           item.isSaving = false;
+          activeLoc.updated = prevUpdated;
+          activeLoc.toBeUpdated = prevToBeUpdated;
+          activeLoc.isCompleted = prevIsCompleted;
           renderCards();
           alert('Failed to update status: ' + err.message);
         })
-        .updateSummaryProperty(propertyName, item.updated, item.toBeUpdated, newStatus);
+        .updateSummaryProperty(propertyName, activeLoc.updated, activeLoc.toBeUpdated, newStatus, activeLoc.name);
     }
 
     /* Reset All Accounts Modal */
@@ -2039,6 +2392,279 @@
           errBox.style.display = 'block';
         })
         .retirePropertyAccount(retireTargetAccount);
+    }
+
+    let addLocTargetMgmt = '';
+    let delLocTargetMgmt = '';
+    let retiredAccountsCache = [];
+
+    /* Manage Retired Accounts Modal */
+    function openManageRetiredModal() {
+      closeSettingsModal();
+      const modal = document.getElementById('manage-retired-modal');
+      const listEl = document.getElementById('retired-accounts-list');
+      const errBox = document.getElementById('retired-manage-error');
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      listEl.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b;">Loading retired accounts...</div>`;
+      modal.classList.add('open');
+
+      google.script.run
+        .withSuccessHandler(function (rows) {
+          retiredAccountsCache = rows || [];
+          renderRetiredAccountsList();
+        })
+        .withFailureHandler(function (err) {
+          listEl.innerHTML = '';
+          errBox.innerText = 'Failed to load retired accounts: ' + err.message;
+          errBox.style.display = 'block';
+        })
+        .getRetiredAccounts();
+    }
+
+    function closeManageRetiredModal() {
+      document.getElementById('manage-retired-modal').classList.remove('open');
+    }
+
+    function renderRetiredAccountsList() {
+      const listEl = document.getElementById('retired-accounts-list');
+      if (!retiredAccountsCache || retiredAccountsCache.length === 0) {
+        listEl.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-weight:600;">No retired accounts found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = retiredAccountsCache.map((entry) => {
+        const subText = entry.hasUtilData
+          ? 'Has active rows in RMO Util Data'
+          : 'No rows currently in RMO Util Data';
+        return `
+          <div class="retired-row">
+            <div class="retired-info">
+              <div class="retired-name-line">
+                <span class="retired-name">${escapeHtml(entry.propertyMgmt)}</span>
+                ${entry.monthRetired ? `<span class="retired-month-badge">${escapeHtml(entry.monthRetired)}</span>` : ''}
+              </div>
+              <span class="retired-sub">${subText}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-secondary-outline"
+              onclick="unretireAccountFromModal('${escapeJs(entry.propertyMgmt)}', this)"
+            >Unretire</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function unretireAccountFromModal(propertyName, btnEl) {
+      const errBox = document.getElementById('retired-manage-error');
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerText = 'Unretiring...';
+      }
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          retiredAccountsCache = retiredAccountsCache.filter(r => r.propertyMgmt !== res.propertyMgmt);
+          renderRetiredAccountsList();
+          showSyncToast(
+            res.hasUtilData
+              ? `Unretired ${res.propertyMgmt} and restored to checklist`
+              : `Removed ${res.propertyMgmt} from Retired MGMTs`
+          );
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerText = 'Unretire';
+          }
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .unretirePropertyAccount(propertyName);
+    }
+
+    /* Add Location Modal */
+    function openAddLocationModal(propertyName) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      addLocTargetMgmt = propertyName;
+      const nameInput = document.getElementById('add-loc-name');
+      const acctInput = document.getElementById('add-loc-accounts');
+      const errBox = document.getElementById('add-loc-error');
+      const btn = document.getElementById('btn-save-location');
+      const pickerEl = document.getElementById('add-loc-rec-picker');
+
+      document.getElementById('add-loc-mgmt').innerText = propertyName;
+      nameInput.value = '';
+      acctInput.value = '';
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = false;
+      btn.innerText = 'Save';
+
+      const defaultRecs = (item.locations && item.locations['Default'] && item.locations['Default'].recs)
+        ? item.locations['Default'].recs
+        : (item.allRecs || []);
+
+      if (defaultRecs.length > 0) {
+        pickerEl.innerHTML = `<span class="settings-help" style="width:100%;">Available unassigned REC#s (click to add):</span>` +
+          defaultRecs.map(rec =>
+            `<button type="button" class="rec-chip" onclick="appendRecToLocationInput('${escapeJs(rec)}')">${escapeHtml(rec)}</button>`
+          ).join('');
+      } else {
+        pickerEl.innerHTML = `<span class="settings-help">No unassigned REC#s remain in Default for this account.</span>`;
+      }
+
+      document.getElementById('add-location-modal').classList.add('open');
+      setTimeout(() => nameInput.focus(), 30);
+    }
+
+    function appendRecToLocationInput(recVal) {
+      const acctInput = document.getElementById('add-loc-accounts');
+      const current = acctInput.value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+      if (!current.some(v => v.toUpperCase() === recVal.toUpperCase())) {
+        current.push(recVal);
+      }
+      acctInput.value = current.join(', ');
+    }
+
+    function closeAddLocationModal() {
+      document.getElementById('add-location-modal').classList.remove('open');
+      addLocTargetMgmt = '';
+    }
+
+    function confirmAddLocation() {
+      const locName = document.getElementById('add-loc-name').value.trim();
+      const acctsRaw = document.getElementById('add-loc-accounts').value.trim();
+      const errBox = document.getElementById('add-loc-error');
+      const btn = document.getElementById('btn-save-location');
+
+      if (!locName) {
+        errBox.innerText = 'Location name is required.';
+        errBox.style.display = 'block';
+        return;
+      }
+      if (!acctsRaw) {
+        errBox.innerText = 'Please enter at least one account number (REC#).';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+
+      const targetMgmt = addLocTargetMgmt;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.innerText = 'Save';
+          selectedLocationByMgmt[targetMgmt] = res.locationName;
+          closeAddLocationModal();
+          showSyncToast(`Added location "${res.locationName}" (${res.addedAccounts.join(', ')})`);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.innerText = 'Save';
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .addLocationMapping(targetMgmt, locName, acctsRaw);
+    }
+
+    /* Delete Location Modal */
+    function openDeleteLocationModal(propertyName) {
+      const item = appData.find(r => r.propertyMgmt === propertyName);
+      if (!item) return;
+
+      const customLocs = (item.locationNames || []).filter(n => n !== 'Default');
+      if (customLocs.length === 0) {
+        showSyncToast('Only Default exists for this account');
+        return;
+      }
+
+      delLocTargetMgmt = propertyName;
+      const select = document.getElementById('del-loc-select');
+      const errBox = document.getElementById('del-loc-error');
+      const btn = document.getElementById('btn-confirm-del-location');
+
+      document.getElementById('del-loc-mgmt').innerText = propertyName;
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = false;
+      btn.innerText = 'Delete Location';
+
+      select.innerHTML = customLocs.map(loc =>
+        `<option value="${escapeHtml(loc)}">${escapeHtml(loc)}</option>`
+      ).join('');
+      if (item.selectedLocation && item.selectedLocation !== 'Default' && customLocs.includes(item.selectedLocation)) {
+        select.value = item.selectedLocation;
+      }
+
+      updateDeleteLocationPreview();
+      document.getElementById('delete-location-modal').classList.add('open');
+    }
+
+    function updateDeleteLocationPreview() {
+      const item = appData.find(r => r.propertyMgmt === delLocTargetMgmt);
+      const locName = document.getElementById('del-loc-select').value;
+      const previewEl = document.getElementById('del-loc-preview');
+      if (!item || !locName || !item.locations || !item.locations[locName]) {
+        previewEl.innerText = '';
+        return;
+      }
+      const recs = item.locations[locName].recs || [];
+      previewEl.innerText = recs.length > 0
+        ? `Account number(s) ${recs.join(', ')} will return to Default. Default cannot be deleted.`
+        : 'Assigned accounts will return to Default. Default cannot be deleted.';
+    }
+
+    function closeDeleteLocationModal() {
+      document.getElementById('delete-location-modal').classList.remove('open');
+      delLocTargetMgmt = '';
+    }
+
+    function confirmDeleteLocation() {
+      const locName = document.getElementById('del-loc-select').value;
+      const errBox = document.getElementById('del-loc-error');
+      const btn = document.getElementById('btn-confirm-del-location');
+
+      if (!locName || locName.toUpperCase() === 'DEFAULT') {
+        errBox.innerText = 'Default location cannot be deleted.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      errBox.style.display = 'none';
+      errBox.innerText = '';
+      btn.disabled = true;
+      btn.innerText = 'Deleting...';
+
+      const targetMgmt = delLocTargetMgmt;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.innerText = 'Delete Location';
+          selectedLocationByMgmt[targetMgmt] = 'Default';
+          closeDeleteLocationModal();
+          showSyncToast(`Deleted location "${res.locationName}"`);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.innerText = 'Delete Location';
+          errBox.innerText = err.message;
+          errBox.style.display = 'block';
+        })
+        .deleteLocationMapping(targetMgmt, locName);
     }
 
     function escapeHtml(str) {

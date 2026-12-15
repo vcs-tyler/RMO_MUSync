@@ -19,6 +19,7 @@ The backend reads directly from **`RMO Util Data`** and **`Retired MGMTs`** and 
 
 ### `RMO Util Data` (Master Utility Data)
 Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks):
+- `REC#` (Col A) — Account number used by `Locations` mapping
 - `RM ACCT` (Col B) — Property Management name
 - `TRGT` (Col C) — Target / Earliest Prd By Date (`12`, `14`, `16`, `18`, `20`, `22`, `24`, `26`, etc.)
 - `ELE CO` (Col E) — Electric utility company
@@ -27,7 +28,12 @@ Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks
 - `GAS CO` (Col H) — Gas utility company
 - `GAS ZONE` (Col I) — Gas zone
 - `GAS BTU` (Col J) — Gas BTU code
-- *(Other columns present in sheet: `REC#` Col A, `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
+- *(Other columns present in sheet: `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
+
+### `Locations` (Per-Account Sub-Location Mapping)
+Header-resolved columns in `getLocationsColumnMap()` (`getOrCreateLocationsSheet()` auto-creates the tab with `['Account', 'Location']` headers when adding a custom location):
+- `Account` (Col A) — `REC#` account number(s) assigned to the custom location
+- `Location` (Col B) — Custom location name (e.g., `Thegrove`)
 
 ### `Retired MGMTs` (Exclusion List)
 - `getRetiredColumnMap()` resolves `Retired` (Col A) and `Month Retired` (Col B). `getRetiredMgmtSet()` automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`. `Month Retired` stores real `Date` values normalized to the 1st of the month (e.g. `12/1/2026` formatted as `mmmyy` to display `Dec26`) and is sorted **Oldest $\rightarrow$ Newest** (e.g., `Jun23` $\rightarrow$ `Jan27`).
@@ -47,7 +53,9 @@ Header-resolved columns in `getSummaryColumnMap()`:
 1. **Direct Aggregation (`aggregateUtilData`)**:
    - Groups all active `RMO Util Data` rows by `RM ACCT`, skipping blank `RM ACCT` and `Retired MGMTs`.
    - Ignores `"CLEAR"` placeholders (`isValidUtilValue`) across utility companies, CCAs, zones, and BTUs.
-   - Computes `MIN(TRGT)` per `RM ACCT` for `earliestPrdDate`.
+   - `normalizeGasZoneValue()` strips trailing `"L"` from Gas Zones (e.g., `Z2L` $\rightarrow$ `Z2`, `X L` $\rightarrow$ `X`) and bypasses Zone `"L"` completely for `SDG&E GAS`.
+   - Builds both management-wide totals and per-location sub-buckets (`Default` holds unassigned `REC#` rows; custom locations hold their assigned `REC#` rows from `Locations`).
+   - Computes `MIN(TRGT)` per bucket for `earliestPrdDate`.
    - Builds `allOptions` (selectable chip list) from unique `ELE CO`, `CCA INFO`, and `GAS CO` values ordered alphabetically within Electric $\rightarrow$ CCA $\rightarrow$ Gas.
    - Formats grouped card strings via `formatCompanyAttributeMap(..., true)` (company prefixes sorted A–Z, values sorted naturally/chronologically via `naturalSort`):
      - `ccas`: Grouped by `ELE CO` (e.g., `PG&E ELE: AVACE-18, CCCE-18 and SOCAL ELE: CCCES-21, CPA GRN`), with fallback for any CCA lacking a valid `ELE CO`.
@@ -57,13 +65,16 @@ Header-resolved columns in `getSummaryColumnMap()`:
 2. **Dynamic Sync & Dual Sorting (`syncAndSortSummarySheet`, `getSheetData`)**:
    - Sorts all active accounts by **Earliest Prd (`TRGT`) numeric ascending**, then **`Property Mgmt` A–Z**.
    - Preserves existing progress on `Summary`, reconciles added or removed utilities from `RMO Util Data` (recalculating `Status`, removing conflicting conditional formatting on `Status`/`Updated`/`To Be Updated`, and applying matching cell fills), and initializes brand-new accounts cleanly in their sorted row position.
+   - When a management has custom locations, per-location chip progress is persisted in `ScriptProperties` (`LOC_PROGRESS_<spreadsheetId>`) and rolled up by `computeManagementRollupFromLocations()` so a shared utility only moves to `Summary.Updated` once every location containing it has completed it.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
-   - `onOpen()` adds the **`RM Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Sort Retired MGMTs (Oldest -> Newest)`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
-   - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary`. `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
-   - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$) or `Retired MGMTs` (row $\ge 2$).
-4. **Account Rename & Retire (`renamePropertyAccount`, `retirePropertyAccount`)**:
-   - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data` and updates `Summary` to preserve progress.
+   - `onOpen()` adds the **`RMO MUSync Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Sort Retired MGMTs (Oldest -> Newest)`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
+   - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary` (dialog includes export instructions tooltip). `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
+   - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$), `Retired MGMTs` (row $\ge 2$), or `Locations` (row $\ge 2$).
+4. **Account Rename, Retire/Unretire & Locations (`renamePropertyAccount`, `retirePropertyAccount`, `getRetiredAccounts`, `unretirePropertyAccount`, `addLocationMapping`, `deleteLocationMapping`)**:
+   - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data`, updates `Summary`, and migrates per-location progress.
    - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2`'s evaluated month normalized to the 1st of that month as a real `Date` (`01/01/2027` formatted `mmmyy` to display `Jan27`) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest (`sortRetiredMgmtSheet`), and re-syncs `Summary`.
+   - `getRetiredAccounts()` & `unretirePropertyAccount()` power the Settings **Manage Retired Accounts** modal so retired accounts can be restored cleanly.
+   - `addLocationMapping()` & `deleteLocationMapping()` validate `REC#`s against `RMO Util Data`, write/remove rows in `Locations`, protect `Default` from deletion, and re-sync `Summary`.
 5. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
    - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
 
@@ -71,7 +82,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
 
 ## 4. Implemented Frontend Behavior (`Index.html`)
 
-- **Branding, Settings & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**, plus a Settings gear button that opens the Database Spreadsheet URL modal. `doGet()` sets `.setTitle('RMO MUSync')`.
+- **Branding, Settings & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**, plus a Settings gear button that opens the Settings modal (Database Spreadsheet URL + **Manage Retired Accounts** button to view/unretire accounts). `doGet()` sets `.setTitle('RMO MUSync')`.
 - **Search & `Filters` Drawer:**
   - Global full-text search across all card metadata and chips.
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
@@ -80,7 +91,8 @@ Header-resolved columns in `getSummaryColumnMap()`:
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete All** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).
 - **Cards & Chips:**
-  - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, backed by confirmation/edit modals.
+  - Card header includes inline SVG **pencil (Rename)** and **trash (Retire)** buttons next to the account title, a centered **Location** dropdown (`Default`, custom locations, `+ Add New Location`, `- Delete Location`), and status/Earliest Prd badges.
+  - Selecting a Location scopes the card's 6 utility boxes, `Earliest Prd`, and chips to that location's `REC#` rows while keeping `Summary` synced at the management level.
   - Pending chips start **red** (`.pill.pending`); checked chips turn **green** (`.pill.completed`).
   - Footer bar: inline `Reset` (enabled when selections or saved progress exist; resets chips and persists to `Summary` if previously saved), `Save` (enabled when at least one chip is selected and unsaved changes exist), and `Complete All` (auto-saves directly to `Summary`; displays `Completed` and becomes disabled once completed, requiring `Reset` to clear selections).
   - 6 utility info boxes (`ELE COMPANIES`, `CCA'S`, `ELECTRIC ZONES`, `GAS COMPANIES`, `GAS ZONES`, `GAS BTUS`), all alphabetized and naturally sorted.
