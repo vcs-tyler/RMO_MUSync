@@ -31,9 +31,10 @@ Header-resolved columns in `getUtilDataColumnMap()` (with column-index fallbacks
 - *(Other columns present in sheet: `FILENAME` Col D, `WTR CO` Col K, `SEWR INFO` Col L, `GRPNG` Col M — not currently displayed in the Web App.)*
 
 ### `Locations` (Per-Account Sub-Location Mapping)
-Header-resolved columns in `getLocationsColumnMap()` (`getOrCreateLocationsSheet()` auto-creates the tab with `['Account', 'Location']` headers when adding a custom location):
+Header-resolved columns in `getLocationsColumnMap()` (`getOrCreateLocationsSheet()` auto-creates the tab with `['Account', 'Location', 'RM Acct']` headers when adding a custom location):
 - `Account` (Col A) — `REC#` account number(s) assigned to the custom location
 - `Location` (Col B) — Custom location name (e.g., `Thegrove`)
+- `RM Acct` (Col C) — Property Management name attached to the account (populated automatically on add/rename)
 
 ### `Retired MGMTs` (Exclusion List)
 - `getRetiredColumnMap()` resolves `Retired` (Col A) and `Month Retired` (Col B). `getRetiredMgmtSet()` automatically excludes any listed management account (e.g., `FOURWARD`) from aggregation, cards, and `Summary` sync without deleting historical rows from `RMO Util Data`. `Month Retired` stores real `Date` values normalized to the 1st of the month (e.g. `12/1/2026` formatted as `mmmyy` to display `Dec26`) and is sorted **Oldest $\rightarrow$ Newest** (e.g., `Jun23` $\rightarrow$ `Jan27`).

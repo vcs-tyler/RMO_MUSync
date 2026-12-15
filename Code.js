@@ -252,14 +252,14 @@ function getLocationsSheet(ss) {
 }
 
 /**
- * Returns the 'Locations' sheet, creating it with ['Account', 'Location'] headers if missing.
+ * Returns the 'Locations' sheet, creating it with ['Account', 'Location', 'RM Acct'] headers if missing.
  */
 function getOrCreateLocationsSheet(ss) {
   var sheet = getLocationsSheet(ss);
   if (sheet) return sheet;
 
   sheet = ss.insertSheet(LOCATIONS_SHEET_NAME);
-  sheet.getRange(1, 1, 1, 2).setValues([['Account', 'Location']]).setFontWeight('bold');
+  sheet.getRange(1, 1, 1, 3).setValues([['Account', 'Location', 'RM Acct']]).setFontWeight('bold');
   return sheet;
 }
 
@@ -271,14 +271,17 @@ function getLocationsColumnMap(sheet) {
   var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
   var map = {
     account: -1,
-    location: -1
+    location: -1,
+    rmAcct: -1
   };
 
   headers.forEach(function (h, idx) {
-    var t = String(h).trim().toLowerCase();
+    var t = String(h).trim().toLowerCase().replace(/\s+/g, ' ');
     if (!t) return;
     var col1 = idx + 1;
-    if (map.account === -1 && (t === 'account' || t.indexOf('rec') !== -1 || t.indexOf('acct') !== -1)) {
+    if (map.rmAcct === -1 && (t.indexOf('rm acct') !== -1 || t.indexOf('property') !== -1 || t.indexOf('mgmt') !== -1)) {
+      map.rmAcct = col1;
+    } else if (map.account === -1 && (t === 'account' || t.indexOf('rec') !== -1 || t === 'acct' || t === 'acct#')) {
       map.account = col1;
     } else if (map.location === -1 && (t === 'location' || t.indexOf('loc') !== -1)) {
       map.location = col1;
@@ -1683,6 +1686,26 @@ function renamePropertyAccount(oldName, newName) {
   }
 
   if (oldKey !== normalizedNew) {
+    var locSheetRename = getLocationsSheet(ss);
+    if (locSheetRename && locSheetRename.getLastRow() >= 2) {
+      var locRenameColMap = getLocationsColumnMap(locSheetRename);
+      if (locRenameColMap.rmAcct > 0) {
+        var locRmRange = locSheetRename.getRange(2, locRenameColMap.rmAcct, locSheetRename.getLastRow() - 1, 1);
+        var locRmVals = locRmRange.getValues();
+        var locRmDisp = locRmRange.getDisplayValues();
+        var locRmChanged = false;
+        for (var lr = 0; lr < locRmDisp.length; lr++) {
+          if (String(locRmDisp[lr][0] || '').trim().toUpperCase() === oldKey) {
+            locRmVals[lr][0] = normalizedNew;
+            locRmChanged = true;
+          }
+        }
+        if (locRmChanged) {
+          locRmRange.setValues(locRmVals);
+        }
+      }
+    }
+
     var locStore = getLocationProgressStore(ss);
     if (locStore[oldKey]) {
       locStore[normalizedNew] = locStore[oldKey];
@@ -2063,12 +2086,15 @@ function addLocationMapping(propertyMgmt, locationName, accountNumbersRaw) {
 
   var locSheet = getOrCreateLocationsSheet(ss);
   var locColMap = getLocationsColumnMap(locSheet);
-  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, 2);
+  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, locColMap.rmAcct > 0 ? locColMap.rmAcct : 0, 2);
   var rowsToAppend = newRows.map(function (entry) {
     var row = [];
     for (var c = 0; c < width; c++) row.push('');
     row[locColMap.account - 1] = entry.rec;
     row[locColMap.location - 1] = entry.loc;
+    if (locColMap.rmAcct > 0) {
+      row[locColMap.rmAcct - 1] = trimmedMgmt.toUpperCase();
+    }
     return row;
   });
 
@@ -2107,10 +2133,11 @@ function deleteLocationMapping(propertyMgmt, locationName) {
     throw new Error('Location "' + trimmedLoc + '" was not found.');
   }
 
+  var mgmtKeyUpper = trimmedMgmt.toUpperCase();
   var mgmtRecMap = getRecNumbersForManagement(ss, trimmedMgmt);
   var locColMap = getLocationsColumnMap(locSheet);
   var lastRow = locSheet.getLastRow();
-  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, 2);
+  var width = Math.max(locSheet.getLastColumn(), locColMap.account, locColMap.location, locColMap.rmAcct > 0 ? locColMap.rmAcct : 0, 2);
   var existingRows = locSheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
   var keptRows = [];
   var deletedAny = false;
@@ -2122,10 +2149,12 @@ function deleteLocationMapping(propertyMgmt, locationName) {
     if (!rawAcctCell && !rawLoc) continue;
 
     if (rawLoc.toUpperCase() === locKey) {
+      var rowMatchesMgmtCol = (locColMap.rmAcct > 0 &&
+        String(row[locColMap.rmAcct - 1] || '').trim().toUpperCase() === mgmtKeyUpper);
       var parts = parseList(rawAcctCell);
       var remainingParts = [];
       for (var p = 0; p < parts.length; p++) {
-        if (mgmtRecMap[parts[p].toUpperCase()]) {
+        if (mgmtRecMap[parts[p].toUpperCase()] || rowMatchesMgmtCol) {
           deletedAny = true;
         } else {
           remainingParts.push(parts[p]);
