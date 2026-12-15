@@ -2398,14 +2398,14 @@ function menuSortRetiredMGMTs() {
 function menuOpenImportCsvDialog() {
   var html = [
     '<!DOCTYPE html><html><head><base target="_top"><style>',
-    'body{font-family:Arial,sans-serif;margin:0;padding:18px;color:#0f172a;font-size:13px;}',
+    'body{font-family:Arial,sans-serif;margin:0;padding:18px;color:#0f172a;font-size:13px;overflow-x:hidden;}',
     '.field{margin-bottom:14px;}',
-    '.label-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}',
+    '.label-row{position:relative;display:flex;align-items:center;gap:6px;margin-bottom:6px;}',
     '.label{font-weight:700;font-size:12px;color:#334155;text-transform:uppercase;}',
-    '.tip-wrap{position:relative;display:inline-flex;align-items:center;}',
+    '.tip-wrap{position:static;display:inline-flex;align-items:center;}',
     '.tip-btn{width:17px;height:17px;border-radius:50%;border:1px solid #94a3b8;background:#f8fafc;color:#475569;font-size:11px;font-weight:700;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}',
     '.tip-btn:hover,.tip-btn:focus{border-color:#1d4ed8;color:#1d4ed8;background:#eff6ff;outline:none;}',
-    '.tip-box{display:none;position:absolute;left:0;top:22px;width:360px;max-width:85vw;background:#0f172a;color:#f8fafc;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;font-weight:400;box-shadow:0 8px 20px rgba(15,23,42,.25);z-index:20;}',
+    '.tip-box{display:none;position:absolute;left:0;right:0;top:24px;width:auto;max-width:100%;box-sizing:border-box;overflow-wrap:break-word;background:#0f172a;color:#f8fafc;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;font-weight:400;box-shadow:0 8px 20px rgba(15,23,42,.25);z-index:20;}',
     '.tip-wrap:hover .tip-box,.tip-wrap:focus-within .tip-box,.tip-wrap.open .tip-box{display:block;}',
     'input[type=file]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;box-sizing:border-box;}',
     '.check{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;}',
