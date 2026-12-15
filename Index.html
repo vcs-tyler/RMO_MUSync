@@ -1003,10 +1003,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
     }
 
+    .settings-template-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     .btn-secondary-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
       padding: 8px 14px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -1289,6 +1300,20 @@
           Loading current database configuration...
         </div>
         <div id="settings-error" class="settings-error"></div>
+        <div class="settings-divider">
+          <div>
+            <div class="filter-label" style="margin-bottom:2px;">Database Template</div>
+            <div class="settings-help">Download the blank header template or copy it into your My Drive.</div>
+          </div>
+          <div class="settings-template-actions">
+            <a class="btn-secondary-outline"
+              href="https://docs.google.com/spreadsheets/d/1fySSza3LJz5cFAUKPyzuEMYd52udAwCuCdRkHcBftSU/export?format=xlsx"
+              target="_blank" rel="noopener noreferrer">Download .xlsx</a>
+            <a class="btn-secondary-outline"
+              href="https://docs.google.com/spreadsheets/d/1fySSza3LJz5cFAUKPyzuEMYd52udAwCuCdRkHcBftSU/copy"
+              target="_blank" rel="noopener noreferrer">Copy to My Drive</a>
+          </div>
+        </div>
         <div class="settings-divider">
           <div>
             <div class="filter-label" style="margin-bottom:2px;">Retired Accounts</div>
@@ -2300,7 +2325,10 @@
           saveBtn.disabled = false;
           saveBtn.innerText = 'Save';
           closeSettingsModal();
-          showSyncToast(res && res.spreadsheetName ? `Database set to ${res.spreadsheetName}` : 'Database URL updated');
+          const createdNote = (res && res.createdSheets && res.createdSheets.length > 0)
+            ? ` (created: ${res.createdSheets.join(', ')})`
+            : '';
+          showSyncToast((res && res.spreadsheetName ? `Database set to ${res.spreadsheetName}` : 'Database URL updated') + createdNote);
           loadData();
         })
         .withFailureHandler(function (err) {

@@ -29,6 +29,14 @@ var SUMMARY_SHEET_NAME = 'Summary';
 var LOCATIONS_SHEET_NAME = 'Locations';
 var DB_URL_PROP_KEY = 'DATABASE_SPREADSHEET_URL';
 var LOC_PROGRESS_PROP_PREFIX = 'LOC_PROGRESS_';
+var MASTER_TEMPLATE_SPREADSHEET_ID = '1fySSza3LJz5cFAUKPyzuEMYd52udAwCuCdRkHcBftSU';
+
+var REQUIRED_SHEET_HEADERS = {
+  summary: ['Month', 'Property Mgmt', 'Status', 'Updated', 'To Be Updated'],
+  utilData: ['REC#', 'RM ACCT', 'TRGT', 'FILENAME', 'ELE CO', 'CCA INFO', 'ELE ZONE', 'GAS CO', 'GAS ZONE', 'GAS BTU', 'WTR CO', 'SEWR INFO', 'GRPNG'],
+  retired: ['Retired', 'Month Retired'],
+  locations: ['Account', 'Location', 'RM Acct']
+};
 
 var STATUS_CELL_COLORS = {
   toBeUpdated: '#f4cccc',
@@ -170,7 +178,90 @@ function getAppSettings() {
 }
 
 /**
- * Saves or clears the configured database spreadsheet URL after verifying access and required tabs.
+ * Verifies that all required database sheets exist (Summary, RMO Util Data, Retired MGMTs, Locations)
+ * and have Row 1 headers (plus Summary!A2 month formula), creating any missing sheets automatically.
+ */
+function ensureRequiredDatabaseSheets(ss) {
+  ss = ss || getTargetSpreadsheet();
+  var specs = [
+    { canonicalName: SUMMARY_SHEET_NAME, getter: getSummarySheet, headers: REQUIRED_SHEET_HEADERS.summary, isSummary: true },
+    { canonicalName: UTIL_DATA_SHEET_NAME, getter: getUtilDataSheet, headers: REQUIRED_SHEET_HEADERS.utilData },
+    { canonicalName: RETIRED_SHEET_NAME, getter: getRetiredSheet, headers: REQUIRED_SHEET_HEADERS.retired, isRetired: true },
+    { canonicalName: LOCATIONS_SHEET_NAME, getter: getLocationsSheet, headers: REQUIRED_SHEET_HEADERS.locations }
+  ];
+
+  var createdSheets = [];
+  var initializedHeaders = [];
+
+  for (var i = 0; i < specs.length; i++) {
+    var spec = specs[i];
+    var sheet = spec.getter(ss);
+    var wasCreated = false;
+
+    if (!sheet) {
+      sheet = ss.insertSheet(spec.canonicalName);
+      wasCreated = true;
+      createdSheets.push(spec.canonicalName);
+    }
+
+    var needsHeaders = wasCreated || sheet.getLastRow() === 0;
+    if (!needsHeaders) {
+      var readCols = Math.max(sheet.getLastColumn(), spec.headers.length);
+      var row1 = sheet.getRange(1, 1, 1, readCols).getDisplayValues()[0];
+      var hasHeaderText = false;
+      for (var c = 0; c < row1.length; c++) {
+        if (String(row1[c] || '').trim() !== '') {
+          hasHeaderText = true;
+          break;
+        }
+      }
+      if (!hasHeaderText) {
+        needsHeaders = true;
+      }
+    }
+
+    if (needsHeaders) {
+      sheet.getRange(1, 1, 1, spec.headers.length).setValues([spec.headers]).setFontWeight('bold');
+      if (!wasCreated) {
+        initializedHeaders.push(spec.canonicalName);
+      }
+    }
+
+    if (spec.isSummary) {
+      var a2Cell = sheet.getRange(2, 1);
+      var a2Formula = String(a2Cell.getFormula() || '').trim();
+      var a2Display = String(a2Cell.getDisplayValue() || '').trim();
+      if (wasCreated || (!a2Formula && !a2Display)) {
+        a2Cell.setFormula('=EOMONTH(TODAY(),1)');
+        a2Cell.setNumberFormat('mmmyy');
+      }
+    }
+
+    if (spec.isRetired && wasCreated) {
+      sheet.getRange(2, 2).setNumberFormat('mmmyy');
+    }
+  }
+
+  if (createdSheets.length > 0) {
+    var defaultBlank = ss.getSheetByName('Sheet1');
+    if (defaultBlank && defaultBlank.getLastRow() === 0 && ss.getSheets().length > 1) {
+      try {
+        ss.deleteSheet(defaultBlank);
+      } catch (e) {
+        // Ignore if Sheet1 cannot be deleted
+      }
+    }
+  }
+
+  return {
+    createdSheets: createdSheets,
+    initializedHeaders: initializedHeaders
+  };
+}
+
+/**
+ * Saves or clears the configured database spreadsheet URL after verifying access
+ * and auto-creating any missing required tabs/headers.
  */
 function saveDatabaseUrl(newUrl) {
   var trimmed = String(newUrl || '').trim();
@@ -179,11 +270,14 @@ function saveDatabaseUrl(newUrl) {
   if (!trimmed) {
     props.deleteProperty(DB_URL_PROP_KEY);
     var defaultSs = getTargetSpreadsheet();
+    var defaultSchema = ensureRequiredDatabaseSheets(defaultSs);
     return {
       success: true,
       databaseUrl: '',
       activeSpreadsheetUrl: defaultSs.getUrl(),
-      spreadsheetName: defaultSs.getName()
+      spreadsheetName: defaultSs.getName(),
+      createdSheets: defaultSchema.createdSheets,
+      initializedHeaders: defaultSchema.initializedHeaders
     };
   }
 
@@ -198,11 +292,11 @@ function saveDatabaseUrl(newUrl) {
     throw new Error('Invalid spreadsheet URL.');
   }
 
-  if (!getUtilDataSheet(testSs)) {
-    throw new Error('Spreadsheet "' + testSs.getName() + '" is missing the "' + UTIL_DATA_SHEET_NAME + '" sheet.');
-  }
-  if (!getSummarySheet(testSs)) {
-    throw new Error('Spreadsheet "' + testSs.getName() + '" is missing the "Summary" sheet.');
+  var schemaResult;
+  try {
+    schemaResult = ensureRequiredDatabaseSheets(testSs);
+  } catch (schemaErr) {
+    throw new Error('Opened "' + testSs.getName() + '", but could not verify/create required sheets (Editor access required): ' + schemaErr.message);
   }
 
   var canonicalUrl = testSs.getUrl();
@@ -212,7 +306,9 @@ function saveDatabaseUrl(newUrl) {
     success: true,
     databaseUrl: canonicalUrl,
     activeSpreadsheetUrl: canonicalUrl,
-    spreadsheetName: testSs.getName()
+    spreadsheetName: testSs.getName(),
+    createdSheets: schemaResult.createdSheets,
+    initializedHeaders: schemaResult.initializedHeaders
   };
 }
 
@@ -1238,7 +1334,8 @@ function syncAndSortSummarySheet(ss, forceResetAll) {
 function getSheetData() {
   var ss = getTargetSpreadsheet();
 
-  // Dynamically synchronize and sort Summary sheet before returning data
+  // Ensure all required tabs/headers exist, then dynamically synchronize & sort Summary
+  ensureRequiredDatabaseSheets(ss);
   syncAndSortSummarySheet(ss, false);
 
   var activeAccounts = aggregateUtilData(ss);

@@ -76,14 +76,15 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - `retirePropertyAccount()` adds the UPPERCASE account and `Summary!A2`'s evaluated month normalized to the 1st of that month as a real `Date` (`01/01/2027` formatted `mmmyy` to display `Jan27`) to `Retired MGMTs`, sorts `Month Retired` Oldest $\rightarrow$ Newest (`sortRetiredMgmtSheet`), and re-syncs `Summary`.
    - `getRetiredAccounts()` & `unretirePropertyAccount()` power the Settings **Manage Retired Accounts** modal so retired accounts can be restored cleanly.
    - `saveLocationMapping()` (with `addLocationMapping()` wrapper) & `deleteLocationMapping()` validate `REC#`s against `RMO Util Data`, add/edit/remove rows in `Locations`, support adding/removing `REC#`s or renaming an existing location (migrating per-location progress), protect `Default` from deletion/modification, and re-sync `Summary`.
-5. **Configurable Database URL (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`)**:
-   - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()` and verifies `RMO Util Data` and `Summary` tabs before saving.
+5. **Configurable Database URL & Schema Auto-Setup (`getTargetSpreadsheet`, `getAppSettings`, `saveDatabaseUrl`, `ensureRequiredDatabaseSheets`)**:
+   - Reads/writes `DATABASE_SPREADSHEET_URL` in `PropertiesService.getScriptProperties()`.
+   - `ensureRequiredDatabaseSheets()` runs on URL save and `getSheetData()` to verify `Summary`, `RMO Util Data`, `Retired MGMTs`, and `Locations`, auto-creating any missing tab with bold Row 1 headers (plus `Summary!A2` `=EOMONTH(TODAY(),1)` formatted `mmmyy` and removing empty `Sheet1` on blank sheets).
 
 ---
 
 ## 4. Implemented Frontend Behavior (`Index.html`)
 
-- **Branding, Settings & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**, plus a Settings gear button that opens the Settings modal (Database Spreadsheet URL + **Manage Retired Accounts** button to view/unretire accounts). `doGet()` sets `.setTitle('RMO MUSync')`.
+- **Branding, Settings & Window Title:** Header displays the inline `38×38` Tri-Tone MU Sync SVG logo (`#0f2744` $\rightarrow$ `#1d4ed8` gradient, white `M`, sky-blue `U`, green sync arrow) next to **RMO MUSync**, plus a Settings gear button that opens the Settings modal (Database Spreadsheet URL, **Database Template** `Download .xlsx` / `Copy to My Drive` links pointing to master template `1fySSza3LJz5cFAUKPyzuEMYd52udAwCuCdRkHcBftSU` also backed up in [RMO MUSync Template.xlsx](file:///c:/Users/Tyler%20E/Desktop/RMO%20MUSync/RMO%20MUSync%20Template.xlsx), and **Manage Retired Accounts** button to view/unretire accounts). `doGet()` sets `.setTitle('RMO MUSync')`.
 - **Search & `Filters` Drawer:**
   - Global full-text search across all card metadata and chips.
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
