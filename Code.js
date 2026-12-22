@@ -2356,7 +2356,8 @@ function deleteLocationMapping(propertyMgmt, locationName) {
  * then re-synchronizes 'Summary'.
  */
 function clearUtilDataRows(ss) {
-  ss = ss || SpreadsheetApp.getActiveSpreadsheet();
+  ss = ss || getTargetSpreadsheet();
+  ensureRequiredDatabaseSheets(ss);
   var utilSheet = getUtilDataSheet(ss);
   if (!utilSheet) {
     throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found.');
@@ -2376,7 +2377,8 @@ function clearUtilDataRows(ss) {
  * Imports CSV data into 'RMO Util Data' by matching CSV column headers to Sheet Row 1 headers.
  */
 function importCsvToUtilData(csvText, clearExisting, syncAfter) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getTargetSpreadsheet();
+  ensureRequiredDatabaseSheets(ss);
   var utilSheet = getUtilDataSheet(ss);
   if (!utilSheet) {
     throw new Error('Sheet "' + UTIL_DATA_SHEET_NAME + '" not found.');
@@ -2475,6 +2477,35 @@ function importCsvToUtilData(csvText, clearExisting, syncAfter) {
     matchedHeaders: matchedHeaders,
     unmatchedHeaders: unmatchedHeaders
   };
+}
+
+/**
+ * Web App callable wrapper: sorts Retired MGMTs and synchronizes/sorts Summary
+ * on the currently configured database spreadsheet.
+ */
+function runSyncAndSortSummary() {
+  var ss = getTargetSpreadsheet();
+  ensureRequiredDatabaseSheets(ss);
+  sortRetiredMgmtSheet(ss);
+  var result = syncAndSortSummarySheet(ss, false);
+  if (!result || !result.success) {
+    throw new Error((result && result.error) || 'Failed to synchronize Summary sheet.');
+  }
+  return result;
+}
+
+/**
+ * Web App callable wrapper: sorts Retired MGMTs Oldest -> Newest
+ * on the currently configured database spreadsheet.
+ */
+function runSortRetiredMgmts() {
+  var ss = getTargetSpreadsheet();
+  ensureRequiredDatabaseSheets(ss);
+  var result = sortRetiredMgmtSheet(ss);
+  if (!result || !result.success) {
+    throw new Error((result && result.error) || 'Failed to sort Retired MGMTs.');
+  }
+  return result;
 }
 
 /**

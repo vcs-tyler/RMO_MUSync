@@ -69,7 +69,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
    - When a management has custom locations, per-location chip progress is persisted in `ScriptProperties` (`LOC_PROGRESS_<spreadsheetId>`) and rolled up by `computeManagementRollupFromLocations()` so a shared utility only moves to `Summary.Updated` once every location containing it has completed it.
 3. **Spreadsheet UI & Triggers (`onOpen`, `onEdit`)**:
    - `onOpen()` adds the **`RMO MUSync Checklist`** custom menu (`Sync & Sort Summary Sheet`, `Sort Retired MGMTs (Oldest -> Newest)`, `Import CSV to RMO Util Data`, `Clear RMO Util Data`, `Reset All Accounts`).
-   - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary` (dialog includes export instructions tooltip). `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact.
+   - `importCsvToUtilData()` matches CSV columns to `RMO Util Data` Row 1 headers by header name (order-independent), optionally clears rows `2+` before writing, and re-syncs `Summary` (dialog includes export instructions tooltip). `clearUtilDataRows()` clears rows `2+` while keeping Row 1 headers intact. Both functions (plus Web App wrappers `runSyncAndSortSummary()` and `runSortRetiredMgmts()`) resolve `getTargetSpreadsheet()` and run `ensureRequiredDatabaseSheets()`.
    - `onEdit(e)` automatically re-syncs `Summary` when edits occur in `RMO Util Data` (row $\ge 2$, col $\le 10$), `Retired MGMTs` (row $\ge 2$), or `Locations` (row $\ge 2$).
 4. **Account Rename, Retire/Unretire & Locations (`renamePropertyAccount`, `retirePropertyAccount`, `getRetiredAccounts`, `unretirePropertyAccount`, `saveLocationMapping`, `addLocationMapping`, `deleteLocationMapping`)**:
    - `renamePropertyAccount()` renames the account in UPPERCASE across all matching `RM ACCT` rows in `RMO Util Data`, updates `Summary`, and migrates per-location progress.
@@ -88,7 +88,7 @@ Header-resolved columns in `getSummaryColumnMap()`:
 - **Search & `Filters` Drawer:**
   - Global full-text search across all card metadata and chips.
   - Dropdown filters for Electric Company, company-dependent `CCA'S`, Gas Company, company-dependent Electric Zones, company-dependent Gas Zones, company-dependent Gas BTUs, plus `TGT (Earliest Prd)` multi-select pills (with exact token matching).
-  - Global `Reset All Accounts` action with confirmation modal.
+  - Toolbar **`Data Tools`** button (replacing `Reset All Accounts` on the main toolbar for zero net extra buttons) opens a compact `460px` **Data Management** modal featuring drag-and-drop CSV upload (with the fP export instructions `(i)` tooltip, clear-before-import and sync-after checkboxes), a 2-column **Maintenance** grid (**Sync & Sort Summary**, **Sort Retired MGMTs**), and a stacked **Danger Zone** containing **Reset All Accounts** and **Clear RMO Util Data** (each with confirmation modals).
 - **Status Tabs (`All`, `To Be Updated`, `Partially Completed`, `Completed`):**
   - Filtering uses **saved** snapshots (`savedUpdated`, `savedToBeUpdated`, `status`) so cards stay in place while checking/unchecking chips until **Save** or **Complete All** is clicked.
   - Color coding: `To Be Updated` (red text / pastel red active), `Partially Completed` (yellowish-orange text / pastel yellowish-orange active), `Completed` (green text / pastel green active).

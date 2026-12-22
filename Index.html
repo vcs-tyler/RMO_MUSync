@@ -1137,6 +1137,319 @@
       background: #1d4ed8;
       color: #ffffff;
     }
+
+    /* Data Management Modal */
+    .data-modal-content {
+      max-width: 460px;
+      width: 92%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+    }
+
+    .data-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .data-modal-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .data-modal-icon-badge {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .data-modal-subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-modal-close-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-modal-close-icon:hover {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .data-label-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+
+    .data-section-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .data-tip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.74rem;
+      font-weight: 800;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .data-tip-btn:hover {
+      background: #dbeafe;
+      border-color: #3b82f6;
+    }
+
+    .data-tip-box {
+      display: none;
+      margin-bottom: 8px;
+      background: #0f2744;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      padding: 9px 11px;
+      border-radius: 8px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+      overflow-wrap: break-word;
+    }
+
+    .data-tip-box.open {
+      display: block;
+    }
+
+    .csv-dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .csv-dropzone:hover,
+    .csv-dropzone.dragover,
+    .csv-dropzone.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .csv-dropzone-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #0f2744;
+      margin-top: 5px;
+      overflow-wrap: anywhere;
+    }
+
+    .csv-dropzone-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .data-import-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+    }
+
+    .data-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .data-check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .data-status-msg {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: break-word;
+    }
+
+    .data-status-msg.ok {
+      display: block;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #15803d;
+    }
+
+    .data-status-msg.err {
+      display: block;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .data-section-divider {
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+      padding-top: 12px;
+    }
+
+    .data-maint-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (max-width: 460px) {
+      .data-maint-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .data-maint-card {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .data-maint-card:hover:not(:disabled) {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .data-maint-card:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .data-maint-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #0f2744;
+    }
+
+    .data-maint-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .data-danger-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-top: 12px;
+    }
+
+    .data-danger-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .data-danger-divider {
+      height: 1px;
+      background: #fecaca;
+    }
+
+    .data-danger-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .data-danger-sub {
+      font-size: 0.74rem;
+      color: #b91c1c;
+      margin-top: 1px;
+      line-height: 1.35;
+    }
+
+    .btn-danger-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid #fca5a5;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #991b1b;
+    }
+
+    .btn-danger-outline:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 
@@ -1189,8 +1502,14 @@
         <span>Filters</span>
         <span id="badge-filter-count" class="badge-filter-count" style="display:none;">0</span>
       </button>
-      <button class="btn-reset-all" onclick="openResetModal()">
-        <span>Reset All Accounts</span>
+      <button type="button" id="btn-data-tools" class="btn-toggle-filters" onclick="openDataToolsModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+        </svg>
+        <span>Data Tools</span>
       </button>
     </div>
 
@@ -1271,8 +1590,109 @@
     </div>
   </div>
 
+  <!-- Data Management Modal -->
+  <div id="data-tools-modal" class="modal-backdrop">
+    <div class="modal-content data-modal-content" role="dialog" aria-labelledby="data-tools-title">
+      <div class="data-modal-head">
+        <div class="data-modal-head-left">
+          <div class="data-modal-icon-badge" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 id="data-tools-title" class="modal-title" style="font-size:1.05rem; margin:0;">Data Management</h3>
+            <div class="data-modal-subtitle">Import utility exports and maintain workbook tabs</div>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close-icon" aria-label="Close" onclick="closeDataToolsModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="data-label-row">
+        <span class="data-section-label">Import CSV to RMO Util Data</span>
+        <button type="button" class="data-tip-btn" aria-label="How to export CSV"
+          onclick="toggleDataCsvTooltip(event)">i</button>
+      </div>
+      <div id="data-csv-tip-box" class="data-tip-box">
+        In fP, lock into rts and use templates/export_rts_rmochecklist in a little new process. Then filter your selection by the last 2 billing months. The export can be found in the Y: drive.
+      </div>
+
+      <input type="file" id="data-csv-file" accept=".csv,text/csv" style="display:none;"
+        onchange="onDataCsvFileInputChange(event)">
+      <div id="data-csv-dropzone" class="csv-dropzone" role="button" tabindex="0"
+        onclick="triggerDataCsvFilePick()"
+        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); triggerDataCsvFilePick(); }">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="1.9"
+          stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:0 auto;" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <div id="data-csv-drop-title" class="csv-dropzone-title">Drop CSV file here or click to browse</div>
+        <div id="data-csv-drop-sub" class="csv-dropzone-sub">Matches columns by header name - order independent</div>
+      </div>
+
+      <div class="data-import-footer">
+        <div class="data-check-list">
+          <label class="data-check-row">
+            <input type="checkbox" id="data-csv-clear" checked>
+            <span>Clear existing rows before import</span>
+          </label>
+          <label class="data-check-row">
+            <input type="checkbox" id="data-csv-sync" checked>
+            <span>Sync &amp; sort Summary sheet after import</span>
+          </label>
+        </div>
+        <button type="button" id="btn-run-csv-import" class="btn-modal-primary" onclick="runWebCsvImport()">Import CSV</button>
+      </div>
+
+      <div id="data-tools-status" class="data-status-msg"></div>
+
+      <div class="data-section-divider">
+        <div class="data-section-label" style="margin-bottom:7px;">Maintenance</div>
+        <div class="data-maint-grid">
+          <button type="button" id="btn-data-sync-summary" class="data-maint-card" onclick="runWebSyncAndSort()">
+            <div class="data-maint-title">Sync &amp; Sort Summary</div>
+            <div class="data-maint-sub">Reconcile active accounts &amp; re-sort.</div>
+          </button>
+          <button type="button" id="btn-data-sort-retired" class="data-maint-card" onclick="runWebSortRetired()">
+            <div class="data-maint-title">Sort Retired MGMTs</div>
+            <div class="data-maint-sub">Order oldest to newest by month.</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="data-danger-stack">
+        <div class="data-danger-row">
+          <div style="min-width:0;">
+            <div class="data-danger-title">Reset All Accounts</div>
+            <div class="data-danger-sub">Move all utilities back to To Be Updated in Summary.</div>
+          </div>
+          <button type="button" id="btn-data-open-reset" class="btn-danger-outline" onclick="openResetModal()">Reset All</button>
+        </div>
+        <div class="data-danger-divider"></div>
+        <div class="data-danger-row">
+          <div style="min-width:0;">
+            <div class="data-danger-title">Clear RMO Util Data</div>
+            <div class="data-danger-sub">Delete all data rows (row 2+), keeping row 1 headers.</div>
+          </div>
+          <button type="button" id="btn-data-open-clear" class="btn-danger-outline" onclick="openClearDataModal()">Clear Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Reset All Confirmation Modal -->
-  <div id="reset-modal" class="modal-backdrop">
+  <div id="reset-modal" class="modal-backdrop" style="z-index: 1020;">
     <div class="modal-content">
       <h3 class="modal-title">Reset All Accounts?</h3>
       <div class="modal-body">
@@ -1282,6 +1702,21 @@
       <div class="modal-actions">
         <button class="btn-modal-cancel" onclick="closeResetModal()">Cancel</button>
         <button class="btn-modal-confirm" onclick="confirmResetAll()">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear RMO Util Data Confirmation Modal -->
+  <div id="clear-data-modal" class="modal-backdrop" style="z-index: 1020;">
+    <div class="modal-content">
+      <h3 class="modal-title" style="color:#991b1b;">Clear RMO Util Data?</h3>
+      <div class="modal-body">
+        This will delete all data rows (row 2 and below) in <strong>RMO Util Data</strong>. Row 1 headers and your
+        <strong>Locations</strong> mappings will be kept intact, and the <strong>Summary</strong> sheet will be synced.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeClearDataModal()">Cancel</button>
+        <button type="button" id="btn-confirm-clear-data" class="btn-modal-confirm" onclick="confirmClearUtilData()">Yes, Clear Data</button>
       </div>
     </div>
   </div>
@@ -2250,6 +2685,7 @@
 
     function confirmResetAll() {
       closeResetModal();
+      closeDataToolsModal();
       document.getElementById('card-list').innerHTML =
         `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Resetting all accounts...</div>`;
 
@@ -2263,6 +2699,239 @@
           loadData();
         })
         .resetAllManagements();
+    }
+
+    /* Data Management Modal */
+    let selectedCsvFile = null;
+    let dataDropzoneInitialized = false;
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function openDataToolsModal() {
+      initDataCsvDropzone();
+      clearDataToolsStatus();
+      document.getElementById('data-csv-tip-box').classList.remove('open');
+      setDataToolsBusy(false);
+      document.getElementById('data-tools-modal').classList.add('open');
+    }
+
+    function closeDataToolsModal() {
+      document.getElementById('data-tools-modal').classList.remove('open');
+      document.getElementById('data-csv-tip-box').classList.remove('open');
+    }
+
+    function setDataToolsBusy(isBusy) {
+      const ids = [
+        'btn-run-csv-import',
+        'btn-data-sync-summary',
+        'btn-data-sort-retired',
+        'btn-data-open-reset',
+        'btn-data-open-clear'
+      ];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !!isBusy;
+      });
+    }
+
+    function showDataToolsStatus(msg, isOk) {
+      const el = document.getElementById('data-tools-status');
+      el.className = 'data-status-msg ' + (isOk ? 'ok' : 'err');
+      el.innerText = msg;
+    }
+
+    function clearDataToolsStatus() {
+      const el = document.getElementById('data-tools-status');
+      el.className = 'data-status-msg';
+      el.innerText = '';
+    }
+
+    function toggleDataCsvTooltip(ev) {
+      ev.stopPropagation();
+      document.getElementById('data-csv-tip-box').classList.toggle('open');
+    }
+
+    function resetSelectedCsvFile() {
+      selectedCsvFile = null;
+      const input = document.getElementById('data-csv-file');
+      const dz = document.getElementById('data-csv-dropzone');
+      const title = document.getElementById('data-csv-drop-title');
+      const sub = document.getElementById('data-csv-drop-sub');
+      if (input) input.value = '';
+      if (dz) dz.classList.remove('selected', 'dragover');
+      if (title) title.innerText = 'Drop CSV file here or click to browse';
+      if (sub) sub.innerText = 'Matches columns by header name - order independent';
+    }
+
+    function triggerDataCsvFilePick() {
+      const input = document.getElementById('data-csv-file');
+      if (input) input.click();
+    }
+
+    function onDataCsvFileInputChange(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (file) {
+        handleDataCsvFile(file);
+      }
+    }
+
+    function handleDataCsvFile(file) {
+      if (!file) return;
+      clearDataToolsStatus();
+      selectedCsvFile = file;
+      const dz = document.getElementById('data-csv-dropzone');
+      const title = document.getElementById('data-csv-drop-title');
+      const sub = document.getElementById('data-csv-drop-sub');
+      if (dz) dz.classList.add('selected');
+      if (title) title.innerText = file.name;
+      if (sub) sub.innerText = formatFileSize(file.size) + ' ready - click to change file';
+    }
+
+    function initDataCsvDropzone() {
+      if (dataDropzoneInitialized) return;
+      const dz = document.getElementById('data-csv-dropzone');
+      if (!dz) return;
+      dataDropzoneInitialized = true;
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        dz.addEventListener(evtName, (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          dz.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        dz.addEventListener(evtName, (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          dz.classList.remove('dragover');
+        });
+      });
+
+      dz.addEventListener('drop', (ev) => {
+        const files = ev.dataTransfer && ev.dataTransfer.files;
+        if (files && files.length > 0) {
+          handleDataCsvFile(files[0]);
+        }
+      });
+    }
+
+    function runWebCsvImport() {
+      if (!selectedCsvFile) {
+        showDataToolsStatus('Please select or drop a CSV file first.', false);
+        return;
+      }
+
+      const clearFirst = document.getElementById('data-csv-clear').checked;
+      const syncAfter = document.getElementById('data-csv-sync').checked;
+      const importBtn = document.getElementById('btn-run-csv-import');
+      const fileName = selectedCsvFile.name;
+
+      clearDataToolsStatus();
+      setDataToolsBusy(true);
+      importBtn.innerText = 'Importing...';
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setDataToolsBusy(false);
+            importBtn.innerText = 'Import CSV';
+            resetSelectedCsvFile();
+            const matchedCount = (res && res.matchedHeaders) ? res.matchedHeaders.length : 0;
+            const importedCount = (res && res.importedCount) || 0;
+            const hasUnmatched = !!(res && res.unmatchedHeaders && res.unmatchedHeaders.length > 0);
+            let note = `Imported ${importedCount} rows from ${fileName} (matched ${matchedCount} columns).`;
+            if (hasUnmatched) {
+              note += ` Skipped unmatched CSV columns: ${res.unmatchedHeaders.join(', ')}`;
+              showDataToolsStatus(note, true);
+            } else {
+              closeDataToolsModal();
+            }
+            showSyncToast(`Imported ${importedCount} rows to RMO Util Data`);
+            loadData();
+          })
+          .withFailureHandler(function (err) {
+            setDataToolsBusy(false);
+            importBtn.innerText = 'Import CSV';
+            showDataToolsStatus((err && err.message) || 'CSV import failed.', false);
+          })
+          .importCsvToUtilData(ev.target.result, clearFirst, syncAfter);
+      };
+      reader.onerror = function () {
+        setDataToolsBusy(false);
+        importBtn.innerText = 'Import CSV';
+        showDataToolsStatus('Could not read the selected CSV file.', false);
+      };
+      reader.readAsText(selectedCsvFile);
+    }
+
+    function runWebSyncAndSort() {
+      clearDataToolsStatus();
+      setDataToolsBusy(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setDataToolsBusy(false);
+          closeDataToolsModal();
+          const countText = (res && typeof res.count === 'number') ? ` (${res.count} active accounts)` : '';
+          showSyncToast('Summary sheet synced and sorted' + countText);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          setDataToolsBusy(false);
+          showDataToolsStatus((err && err.message) || 'Sync & Sort failed.', false);
+        })
+        .runSyncAndSortSummary();
+    }
+
+    function runWebSortRetired() {
+      clearDataToolsStatus();
+      setDataToolsBusy(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setDataToolsBusy(false);
+          const count = (res && typeof res.count === 'number') ? res.count : 0;
+          const msg = `Sorted ${count} retired accounts from Oldest to Newest.`;
+          showDataToolsStatus(msg, true);
+          showSyncToast(msg);
+        })
+        .withFailureHandler(function (err) {
+          setDataToolsBusy(false);
+          showDataToolsStatus((err && err.message) || 'Failed to sort Retired MGMTs.', false);
+        })
+        .runSortRetiredMgmts();
+    }
+
+    function openClearDataModal() {
+      document.getElementById('clear-data-modal').classList.add('open');
+    }
+
+    function closeClearDataModal() {
+      document.getElementById('clear-data-modal').classList.remove('open');
+    }
+
+    function confirmClearUtilData() {
+      closeClearDataModal();
+      closeDataToolsModal();
+      document.getElementById('card-list').innerHTML =
+        `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Clearing RMO Util Data...</div>`;
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          const cleared = (res && typeof res.clearedRows === 'number') ? res.clearedRows : 0;
+          showSyncToast(`Cleared ${cleared} rows from RMO Util Data`);
+          loadData();
+        })
+        .withFailureHandler(function (err) {
+          alert('Failed to clear RMO Util Data: ' + err.message);
+          loadData();
+        })
+        .clearUtilDataRows();
     }
 
     /* Settings Modal */
@@ -2824,7 +3493,10 @@
       return String(str).split(',').map(s => s.trim()).filter(Boolean);
     }
 
-    window.onload = loadData;
+    window.onload = function () {
+      initDataCsvDropzone();
+      loadData();
+    };
   </script>
 </body>
 
