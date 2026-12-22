@@ -29,7 +29,7 @@ var SUMMARY_SHEET_NAME = 'Summary';
 var LOCATIONS_SHEET_NAME = 'Locations';
 var DB_URL_PROP_KEY = 'DATABASE_SPREADSHEET_URL';
 var LOC_PROGRESS_PROP_PREFIX = 'LOC_PROGRESS_';
-var MASTER_TEMPLATE_SPREADSHEET_ID = '1fySSza3LJz5cFAUKPyzuEMYd52udAwCuCdRkHcBftSU';
+var MASTER_TEMPLATE_SPREADSHEET_ID = '1F-KjPyq_AC2D8zeEk4xbdiJS7hqR8hDzAdwh0xjF-Hg';
 
 var REQUIRED_SHEET_HEADERS = {
   summary: ['Month', 'Property Mgmt', 'Status', 'Updated', 'To Be Updated'],
