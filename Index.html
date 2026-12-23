@@ -1450,6 +1450,426 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
+
+    /* Unified Tabbed Settings & Theme Controls */
+    .settings-seg {
+      display: flex;
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 9px;
+      margin-bottom: 14px;
+    }
+
+    .settings-seg-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .settings-seg-btn:hover {
+      color: #0f2744;
+    }
+
+    .settings-seg-btn.active {
+      background: #ffffff;
+      color: #0f2744;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    .settings-url-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .settings-url-row .settings-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 11px;
+    }
+
+    .general-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+
+    .theme-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .theme-seg-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .theme-seg-btn:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .theme-seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .settings-template-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: 12px;
+      padding-top: 12px;
+    }
+
+    /* Dark Mode Theme */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --card-bg: #111827;
+      --text: #f1f5f9;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --success-bg: #052e16;
+      --success-border: #166534;
+      --success-text: #86efac;
+      --pending-bg: #3b0a0a;
+      --pending-border: #7f1d1d;
+      --pending-text: #fca5a5;
+      --partially-bg: #3b2306;
+      --partially-border: #92400e;
+      --partially-text: #fcd34d;
+      --muted: #94a3b8;
+    }
+
+    :root[data-theme="dark"] .header-title {
+      color: #f8fafc;
+    }
+
+    :root[data-theme="dark"] .sync-toast {
+      background: #052e16;
+      border: 1px solid #166534;
+      color: #86efac;
+    }
+
+    :root[data-theme="dark"] .btn-settings,
+    :root[data-theme="dark"] .search-input,
+    :root[data-theme="dark"] .btn-toggle-filters,
+    :root[data-theme="dark"] .btn-reset-all,
+    :root[data-theme="dark"] .filter-panel,
+    :root[data-theme="dark"] .filter-tab,
+    :root[data-theme="dark"] .modal-content,
+    :root[data-theme="dark"] .retired-row,
+    :root[data-theme="dark"] .rec-picker {
+      background: #111827;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+    :root[data-theme="dark"] .btn-settings:hover,
+    :root[data-theme="dark"] .btn-toggle-filters:hover,
+    :root[data-theme="dark"] .btn-toggle-filters.active {
+      background: #1e293b;
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+
+    :root[data-theme="dark"] .search-input::placeholder,
+    :root[data-theme="dark"] .settings-input::placeholder {
+      color: #64748b;
+    }
+
+    :root[data-theme="dark"] .filter-select,
+    :root[data-theme="dark"] .location-select,
+    :root[data-theme="dark"] .settings-input {
+      background: #0f172a;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+
+    :root[data-theme="dark"] .filter-select:focus,
+    :root[data-theme="dark"] .location-select:focus,
+    :root[data-theme="dark"] .location-select:hover:not(:disabled),
+    :root[data-theme="dark"] .settings-input:focus {
+      background: #1e293b;
+      border-color: #3b82f6;
+    }
+
+    :root[data-theme="dark"] .tgt-label,
+    :root[data-theme="dark"] .prop-title,
+    :root[data-theme="dark"] .modal-title,
+    :root[data-theme="dark"] .retired-name {
+      color: #f8fafc;
+    }
+
+    :root[data-theme="dark"] .tgt-pill,
+    :root[data-theme="dark"] .badge-date,
+    :root[data-theme="dark"] .retired-month-badge,
+    :root[data-theme="dark"] .rec-chip {
+      background: #1e293b;
+      border-color: #334155;
+      color: #cbd5e1;
+    }
+
+    :root[data-theme="dark"] .tgt-pill.active,
+    :root[data-theme="dark"] .rec-chip.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    :root[data-theme="dark"] .filter-tab:hover {
+      background: #1e293b;
+      border-color: #475569;
+    }
+
+    :root[data-theme="dark"] .filter-tab.active {
+      background: #e2e8f0;
+      border-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="pending"] {
+      color: #fca5a5;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="pending"]:hover {
+      background: #2d1111;
+      border-color: #7f1d1d;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="pending"].active {
+      background: #3b0a0a;
+      border-color: #991b1b;
+      color: #fca5a5;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="partially"] {
+      color: #fbbf24;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="partially"]:hover {
+      background: #2c1b06;
+      border-color: #92400e;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="partially"].active {
+      background: #3b2306;
+      border-color: #b45309;
+      color: #fcd34d;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="completed"] {
+      color: #86efac;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="completed"]:hover {
+      background: #072213;
+      border-color: #166534;
+    }
+
+    :root[data-theme="dark"] .filter-tab[data-filter="completed"].active {
+      background: #052e16;
+      border-color: #15803d;
+      color: #86efac;
+    }
+
+    :root[data-theme="dark"] .card.completed {
+      background: #0f172a;
+      opacity: 0.85;
+    }
+
+    :root[data-theme="dark"] .not-updated-section,
+    :root[data-theme="dark"] .info-item,
+    :root[data-theme="dark"] .general-card,
+    :root[data-theme="dark"] .retired-list,
+    :root[data-theme="dark"] .csv-dropzone,
+    :root[data-theme="dark"] .data-maint-card {
+      background: #0f172a;
+      border-color: #334155;
+    }
+
+    :root[data-theme="dark"] .csv-dropzone:hover,
+    :root[data-theme="dark"] .csv-dropzone.dragover,
+    :root[data-theme="dark"] .csv-dropzone.selected,
+    :root[data-theme="dark"] .data-maint-card:hover:not(:disabled) {
+      background: #172554;
+      border-color: #3b82f6;
+    }
+
+    :root[data-theme="dark"] .csv-dropzone-title,
+    :root[data-theme="dark"] .data-maint-title,
+    :root[data-theme="dark"] .info-val {
+      color: #e2e8f0;
+    }
+
+    :root[data-theme="dark"] .info-label,
+    :root[data-theme="dark"] .modal-body,
+    :root[data-theme="dark"] .data-check-row {
+      color: #cbd5e1;
+    }
+
+    :root[data-theme="dark"] .btn-card-icon.edit:hover:not(:disabled) {
+      background: #172554;
+      border-color: #1d4ed8;
+      color: #93c5fd;
+    }
+
+    :root[data-theme="dark"] .btn-card-icon.retire:hover:not(:disabled) {
+      background: #3b0a0a;
+      border-color: #7f1d1d;
+      color: #fda4af;
+    }
+
+    :root[data-theme="dark"] .pill.pending:hover {
+      background: #4c1111;
+      border-color: #dc2626;
+    }
+
+    :root[data-theme="dark"] .pill.completed:hover {
+      background: #0a3f20;
+      border-color: #22c55e;
+    }
+
+    :root[data-theme="dark"] .btn-card-reset,
+    :root[data-theme="dark"] .btn-modal-cancel,
+    :root[data-theme="dark"] .btn-secondary-outline,
+    :root[data-theme="dark"] .btn-clear-filters,
+    :root[data-theme="dark"] .theme-seg-btn {
+      background: #1e293b;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+
+    :root[data-theme="dark"] .btn-card-reset:hover:not(:disabled),
+    :root[data-theme="dark"] .btn-secondary-outline:hover:not(:disabled),
+    :root[data-theme="dark"] .btn-clear-filters:hover,
+    :root[data-theme="dark"] .theme-seg-btn:hover {
+      background: #334155;
+      border-color: #60a5fa;
+      color: #f8fafc;
+    }
+
+    :root[data-theme="dark"] .theme-seg-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    :root[data-theme="dark"] .btn-card-reset:disabled,
+    :root[data-theme="dark"] .btn-card-save:disabled,
+    :root[data-theme="dark"] .btn-complete:disabled {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+    }
+
+    :root[data-theme="dark"] .settings-seg {
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+
+    :root[data-theme="dark"] .settings-seg-btn {
+      color: #94a3b8;
+    }
+
+    :root[data-theme="dark"] .settings-seg-btn:hover {
+      color: #f1f5f9;
+    }
+
+    :root[data-theme="dark"] .settings-seg-btn.active {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
+    :root[data-theme="dark"] .btn-modal-close-icon {
+      color: #94a3b8;
+    }
+
+    :root[data-theme="dark"] .btn-modal-close-icon:hover {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+
+    :root[data-theme="dark"] .data-tip-btn {
+      background: #172554;
+      border-color: #2563eb;
+      color: #93c5fd;
+    }
+
+    :root[data-theme="dark"] .data-tip-box {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+    }
+
+    :root[data-theme="dark"] .data-status-msg.ok {
+      background: #052e16;
+      border-color: #166534;
+      color: #86efac;
+    }
+
+    :root[data-theme="dark"] .data-status-msg.err,
+    :root[data-theme="dark"] .settings-error {
+      background: #3b0a0a;
+      border-color: #7f1d1d;
+      color: #fca5a5;
+    }
+
+    :root[data-theme="dark"] .data-danger-stack {
+      background: #2a0a0a;
+      border-color: #7f1d1d;
+    }
+
+    :root[data-theme="dark"] .data-danger-divider {
+      background: #7f1d1d;
+    }
+
+    :root[data-theme="dark"] .data-danger-title {
+      color: #fecaca;
+    }
+
+    :root[data-theme="dark"] .data-danger-sub {
+      color: #fca5a5;
+    }
+
+    :root[data-theme="dark"] .btn-danger-outline {
+      background: #3b0a0a;
+      border-color: #991b1b;
+      color: #fca5a5;
+    }
+
+    :root[data-theme="dark"] .btn-danger-outline:hover:not(:disabled) {
+      background: #7f1d1d;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
   </style>
 </head>
 
@@ -1501,15 +1921,6 @@
       <button id="btn-toggle-filters" class="btn-toggle-filters" onclick="toggleFilterPanel()">
         <span>Filters</span>
         <span id="badge-filter-count" class="badge-filter-count" style="display:none;">0</span>
-      </button>
-      <button type="button" id="btn-data-tools" class="btn-toggle-filters" onclick="openDataToolsModal()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-        </svg>
-        <span>Data Tools</span>
       </button>
     </div>
 
@@ -1590,107 +2001,6 @@
     </div>
   </div>
 
-  <!-- Data Management Modal -->
-  <div id="data-tools-modal" class="modal-backdrop">
-    <div class="modal-content data-modal-content" role="dialog" aria-labelledby="data-tools-title">
-      <div class="data-modal-head">
-        <div class="data-modal-head-left">
-          <div class="data-modal-icon-badge" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-            </svg>
-          </div>
-          <div>
-            <h3 id="data-tools-title" class="modal-title" style="font-size:1.05rem; margin:0;">Data Management</h3>
-            <div class="data-modal-subtitle">Import utility exports and maintain workbook tabs</div>
-          </div>
-        </div>
-        <button type="button" class="btn-modal-close-icon" aria-label="Close" onclick="closeDataToolsModal()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <div class="data-label-row">
-        <span class="data-section-label">Import CSV to RMO Util Data</span>
-        <button type="button" class="data-tip-btn" aria-label="How to export CSV"
-          onclick="toggleDataCsvTooltip(event)">i</button>
-      </div>
-      <div id="data-csv-tip-box" class="data-tip-box">
-        In fP, lock into rts and use templates/export_rts_rmochecklist in a little new process. Then filter your selection by the last 2 billing months. The export can be found in the Y: drive.
-      </div>
-
-      <input type="file" id="data-csv-file" accept=".csv,text/csv" style="display:none;"
-        onchange="onDataCsvFileInputChange(event)">
-      <div id="data-csv-dropzone" class="csv-dropzone" role="button" tabindex="0"
-        onclick="triggerDataCsvFilePick()"
-        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); triggerDataCsvFilePick(); }">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="1.9"
-          stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:0 auto;" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-        <div id="data-csv-drop-title" class="csv-dropzone-title">Drop CSV file here or click to browse</div>
-        <div id="data-csv-drop-sub" class="csv-dropzone-sub">Matches columns by header name - order independent</div>
-      </div>
-
-      <div class="data-import-footer">
-        <div class="data-check-list">
-          <label class="data-check-row">
-            <input type="checkbox" id="data-csv-clear" checked>
-            <span>Clear existing rows before import</span>
-          </label>
-          <label class="data-check-row">
-            <input type="checkbox" id="data-csv-sync" checked>
-            <span>Sync &amp; sort Summary sheet after import</span>
-          </label>
-        </div>
-        <button type="button" id="btn-run-csv-import" class="btn-modal-primary" onclick="runWebCsvImport()">Import CSV</button>
-      </div>
-
-      <div id="data-tools-status" class="data-status-msg"></div>
-
-      <div class="data-section-divider">
-        <div class="data-section-label" style="margin-bottom:7px;">Maintenance</div>
-        <div class="data-maint-grid">
-          <button type="button" id="btn-data-sync-summary" class="data-maint-card" onclick="runWebSyncAndSort()">
-            <div class="data-maint-title">Sync &amp; Sort Summary</div>
-            <div class="data-maint-sub">Reconcile active accounts &amp; re-sort.</div>
-          </button>
-          <button type="button" id="btn-data-sort-retired" class="data-maint-card" onclick="runWebSortRetired()">
-            <div class="data-maint-title">Sort Retired MGMTs</div>
-            <div class="data-maint-sub">Order oldest to newest by month.</div>
-          </button>
-        </div>
-      </div>
-
-      <div class="data-danger-stack">
-        <div class="data-danger-row">
-          <div style="min-width:0;">
-            <div class="data-danger-title">Reset All Accounts</div>
-            <div class="data-danger-sub">Move all utilities back to To Be Updated in Summary.</div>
-          </div>
-          <button type="button" id="btn-data-open-reset" class="btn-danger-outline" onclick="openResetModal()">Reset All</button>
-        </div>
-        <div class="data-danger-divider"></div>
-        <div class="data-danger-row">
-          <div style="min-width:0;">
-            <div class="data-danger-title">Clear RMO Util Data</div>
-            <div class="data-danger-sub">Delete all data rows (row 2+), keeping row 1 headers.</div>
-          </div>
-          <button type="button" id="btn-data-open-clear" class="btn-danger-outline" onclick="openClearDataModal()">Clear Data</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Reset All Confirmation Modal -->
   <div id="reset-modal" class="modal-backdrop" style="z-index: 1020;">
     <div class="modal-content">
@@ -1709,7 +2019,7 @@
   <!-- Clear RMO Util Data Confirmation Modal -->
   <div id="clear-data-modal" class="modal-backdrop" style="z-index: 1020;">
     <div class="modal-content">
-      <h3 class="modal-title" style="color:#991b1b;">Clear RMO Util Data?</h3>
+      <h3 class="modal-title" style="color:#b91c1c;">Clear RMO Util Data?</h3>
       <div class="modal-body">
         This will delete all data rows (row 2 and below) in <strong>RMO Util Data</strong>. Row 1 headers and your
         <strong>Locations</strong> mappings will be kept intact, and the <strong>Summary</strong> sheet will be synced.
@@ -1721,51 +2031,156 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Unified Tabbed Settings Modal (General | Data Tools) -->
   <div id="settings-modal" class="modal-backdrop">
-    <div class="modal-content">
-      <h3 class="modal-title">Settings</h3>
-      <div class="modal-body" style="margin-bottom: 14px;">
-        <div class="settings-field">
-          <label class="filter-label" for="settings-db-url">Database Spreadsheet URL</label>
-          <input type="url" id="settings-db-url" class="settings-input"
-            placeholder="https://docs.google.com/spreadsheets/d/...">
+    <div class="modal-content data-modal-content" role="dialog" aria-labelledby="settings-modal-title">
+      <div class="data-modal-head">
+        <div>
+          <h3 id="settings-modal-title" class="modal-title" style="font-size:1.15rem; margin:0;">Settings</h3>
+          <div class="data-modal-subtitle">Appearance preferences and database management</div>
+        </div>
+        <button type="button" class="btn-modal-close-icon" aria-label="Close" onclick="closeSettingsModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-seg" role="tablist" aria-label="Settings tabs">
+        <button type="button" id="settings-tab-general" class="settings-seg-btn active" role="tab"
+          aria-selected="true" onclick="switchSettingsTab('general')">General</button>
+        <button type="button" id="settings-tab-data" class="settings-seg-btn" role="tab"
+          aria-selected="false" onclick="switchSettingsTab('data')">Data Tools</button>
+      </div>
+
+      <!-- General Tab -->
+      <div id="settings-pane-general">
+        <div class="general-card">
+          <div class="data-section-label">Appearance</div>
+          <div class="settings-help" style="margin-top:3px;">Choose how RMO MUSync should look on this device.</div>
+          <div class="theme-seg" role="group" aria-label="Theme mode">
+            <button type="button" id="theme-btn-system" class="theme-seg-btn" onclick="setThemePreference('system')">System Default</button>
+            <button type="button" id="theme-btn-light" class="theme-seg-btn" onclick="setThemePreference('light')">Light</button>
+            <button type="button" id="theme-btn-dark" class="theme-seg-btn" onclick="setThemePreference('dark')">Dark</button>
+          </div>
+          <div id="theme-status-note" class="settings-help" style="margin-top:8px;"></div>
+        </div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button type="button" class="btn-modal-cancel" onclick="closeSettingsModal()">Close</button>
+        </div>
+      </div>
+
+      <!-- Data Tools Tab -->
+      <div id="settings-pane-data" style="display:none;">
+        <div class="settings-field" style="margin-bottom:6px;">
+          <label class="data-section-label" for="settings-db-url">Database Spreadsheet URL</label>
+          <div class="settings-url-row">
+            <input type="url" id="settings-db-url" class="settings-input"
+              placeholder="https://docs.google.com/spreadsheets/d/...">
+            <button type="button" id="btn-save-settings" class="btn-modal-primary" onclick="saveSettings()">Save</button>
+          </div>
         </div>
         <div id="settings-current-info" class="settings-help">
           Loading current database configuration...
         </div>
         <div id="settings-error" class="settings-error"></div>
-        <div class="settings-divider">
+
+        <div class="settings-template-row">
           <div>
-            <div class="filter-label" style="margin-bottom:2px;">Database Template</div>
-            <div class="settings-help">Download the blank header template or copy it into your My Drive.</div>
+            <div class="data-section-label" style="margin-bottom:2px;">Database Template</div>
+            <div class="settings-help">Blank header template workbook.</div>
           </div>
           <div class="settings-template-actions">
-            <a class="btn-secondary-outline"
+            <a class="btn-secondary-outline" style="padding:6px 10px; font-size:0.78rem;"
               href="https://docs.google.com/spreadsheets/d/1F-KjPyq_AC2D8zeEk4xbdiJS7hqR8hDzAdwh0xjF-Hg/export?format=xlsx"
               target="_blank" rel="noopener noreferrer">Download .xlsx</a>
-            <a class="btn-secondary-outline"
+            <a class="btn-secondary-outline" style="padding:6px 10px; font-size:0.78rem;"
               href="https://docs.google.com/spreadsheets/d/1F-KjPyq_AC2D8zeEk4xbdiJS7hqR8hDzAdwh0xjF-Hg/copy"
               target="_blank" rel="noopener noreferrer">Copy to My Drive</a>
           </div>
         </div>
-        <div class="settings-divider">
-          <div>
-            <div class="filter-label" style="margin-bottom:2px;">Retired Accounts</div>
-            <div class="settings-help">View or unretire accounts from <strong>Retired MGMTs</strong>.</div>
+
+        <div class="data-section-divider">
+          <div class="data-label-row">
+            <span class="data-section-label">Import CSV to RMO Util Data</span>
+            <button type="button" class="data-tip-btn" aria-label="How to export CSV"
+              onclick="toggleDataCsvTooltip(event)">i</button>
           </div>
-          <button type="button" class="btn-secondary-outline" onclick="openManageRetiredModal()">Manage Retired Accounts</button>
+          <div id="data-csv-tip-box" class="data-tip-box">
+            In fP, lock into rts and use templates/export_rts_rmochecklist in a little new process. Then filter your selection by the last 2 billing months. The export can be found in the Y: drive.
+          </div>
+
+          <input type="file" id="data-csv-file" accept=".csv,text/csv" style="display:none;"
+            onchange="onDataCsvFileInputChange(event)">
+          <div id="data-csv-dropzone" class="csv-dropzone" role="button" tabindex="0"
+            onclick="triggerDataCsvFilePick()"
+            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); triggerDataCsvFilePick(); }">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.9"
+              stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:0 auto;" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div id="data-csv-drop-title" class="csv-dropzone-title">Drop CSV file here or click to browse</div>
+            <div id="data-csv-drop-sub" class="csv-dropzone-sub">Matches columns by header name - order independent</div>
+          </div>
+
+          <div class="data-import-footer">
+            <div class="data-check-list">
+              <label class="data-check-row">
+                <input type="checkbox" id="data-csv-clear" checked>
+                <span>Clear existing rows before import</span>
+              </label>
+              <label class="data-check-row">
+                <input type="checkbox" id="data-csv-sync" checked>
+                <span>Sync &amp; sort Summary sheet after import</span>
+              </label>
+            </div>
+            <button type="button" id="btn-run-csv-import" class="btn-modal-primary" onclick="runWebCsvImport()">Import CSV</button>
+          </div>
+
+          <div id="data-tools-status" class="data-status-msg"></div>
         </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-modal-cancel" onclick="closeSettingsModal()">Cancel</button>
-        <button type="button" id="btn-save-settings" class="btn-modal-primary" onclick="saveSettings()">Save</button>
+
+        <div class="data-section-divider">
+          <div class="data-section-label" style="margin-bottom:7px;">Maintenance</div>
+          <div class="data-maint-grid">
+            <button type="button" id="btn-data-sync-summary" class="data-maint-card" onclick="runWebSyncAndSort()">
+              <div class="data-maint-title">Sync &amp; Sort</div>
+              <div class="data-maint-sub">Sync Summary and sort active + retired accounts.</div>
+            </button>
+            <button type="button" id="btn-data-manage-retired" class="data-maint-card" onclick="openManageRetiredModal()">
+              <div class="data-maint-title">Manage Retired</div>
+              <div class="data-maint-sub">View or unretire accounts from Retired MGMTs.</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="data-danger-stack">
+          <div class="data-danger-row">
+            <div style="min-width:0;">
+              <div class="data-danger-title">Reset All Accounts</div>
+              <div class="data-danger-sub">Move all utilities back to To Be Updated in Summary.</div>
+            </div>
+            <button type="button" id="btn-data-open-reset" class="btn-danger-outline" onclick="openResetModal()">Reset All</button>
+          </div>
+          <div class="data-danger-divider"></div>
+          <div class="data-danger-row">
+            <div style="min-width:0;">
+              <div class="data-danger-title">Clear RMO Util Data</div>
+              <div class="data-danger-sub">Delete all data rows (row 2+), keeping row 1 headers.</div>
+            </div>
+            <button type="button" id="btn-data-open-clear" class="btn-danger-outline" onclick="openClearDataModal()">Clear Data</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- Manage Retired Accounts Modal -->
-  <div id="manage-retired-modal" class="modal-backdrop">
+  <div id="manage-retired-modal" class="modal-backdrop" style="z-index: 1020;">
     <div class="modal-content" style="max-width: 520px;">
       <h3 class="modal-title">Manage Retired Accounts</h3>
       <div class="modal-body" style="margin-bottom: 14px;">
@@ -2683,9 +3098,73 @@
       document.getElementById('reset-modal').classList.remove('open');
     }
 
+    /* Theme / Dark Mode */
+    const THEME_STORAGE_KEY = 'rmo_musync_theme';
+    let themeMediaQuery = null;
+
+    function getStoredThemePreference() {
+      try {
+        const val = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (val === 'light' || val === 'dark' || val === 'system') return val;
+      } catch (e) {
+        // Ignore storage errors
+      }
+      return 'system';
+    }
+
+    function applyThemePreference(pref) {
+      const normalized = (pref === 'light' || pref === 'dark') ? pref : 'system';
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const effective = normalized === 'system' ? (systemDark ? 'dark' : 'light') : normalized;
+      document.documentElement.setAttribute('data-theme', effective);
+
+      ['system', 'light', 'dark'].forEach((mode) => {
+        const btn = document.getElementById('theme-btn-' + mode);
+        if (btn) btn.classList.toggle('active', mode === normalized);
+      });
+
+      const noteEl = document.getElementById('theme-status-note');
+      if (noteEl) {
+        if (normalized === 'system') {
+          noteEl.innerText = 'Matches your device theme (currently ' + (effective === 'dark' ? 'Dark' : 'Light') + ').';
+        } else {
+          noteEl.innerText = 'Using ' + (effective === 'dark' ? 'Dark' : 'Light') + ' mode on this device.';
+        }
+      }
+    }
+
+    function setThemePreference(pref) {
+      const normalized = (pref === 'light' || pref === 'dark') ? pref : 'system';
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      applyThemePreference(normalized);
+    }
+
+    function initTheme() {
+      applyThemePreference(getStoredThemePreference());
+      if (window.matchMedia && !themeMediaQuery) {
+        themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = function () {
+          if (getStoredThemePreference() === 'system') {
+            applyThemePreference('system');
+          }
+        };
+        if (themeMediaQuery.addEventListener) {
+          themeMediaQuery.addEventListener('change', onChange);
+        } else if (themeMediaQuery.addListener) {
+          themeMediaQuery.addListener(onChange);
+        }
+      }
+    }
+
+    initTheme();
+
     function confirmResetAll() {
       closeResetModal();
-      closeDataToolsModal();
+      closeSettingsModal();
       document.getElementById('card-list').innerHTML =
         `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Resetting all accounts...</div>`;
 
@@ -2701,7 +3180,7 @@
         .resetAllManagements();
     }
 
-    /* Data Management Modal */
+    /* Data Tools Helpers (inside Settings -> Data Tools tab) */
     let selectedCsvFile = null;
     let dataDropzoneInitialized = false;
 
@@ -2711,24 +3190,11 @@
       return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
-    function openDataToolsModal() {
-      initDataCsvDropzone();
-      clearDataToolsStatus();
-      document.getElementById('data-csv-tip-box').classList.remove('open');
-      setDataToolsBusy(false);
-      document.getElementById('data-tools-modal').classList.add('open');
-    }
-
-    function closeDataToolsModal() {
-      document.getElementById('data-tools-modal').classList.remove('open');
-      document.getElementById('data-csv-tip-box').classList.remove('open');
-    }
-
     function setDataToolsBusy(isBusy) {
       const ids = [
         'btn-run-csv-import',
         'btn-data-sync-summary',
-        'btn-data-sort-retired',
+        'btn-data-manage-retired',
         'btn-data-open-reset',
         'btn-data-open-clear'
       ];
@@ -2851,7 +3317,7 @@
               note += ` Skipped unmatched CSV columns: ${res.unmatchedHeaders.join(', ')}`;
               showDataToolsStatus(note, true);
             } else {
-              closeDataToolsModal();
+              closeSettingsModal();
             }
             showSyncToast(`Imported ${importedCount} rows to RMO Util Data`);
             loadData();
@@ -2877,9 +3343,9 @@
       google.script.run
         .withSuccessHandler(function (res) {
           setDataToolsBusy(false);
-          closeDataToolsModal();
+          closeSettingsModal();
           const countText = (res && typeof res.count === 'number') ? ` (${res.count} active accounts)` : '';
-          showSyncToast('Summary sheet synced and sorted' + countText);
+          showSyncToast('Synced and sorted Summary and Retired MGMTs' + countText);
           loadData();
         })
         .withFailureHandler(function (err) {
@@ -2887,24 +3353,6 @@
           showDataToolsStatus((err && err.message) || 'Sync & Sort failed.', false);
         })
         .runSyncAndSortSummary();
-    }
-
-    function runWebSortRetired() {
-      clearDataToolsStatus();
-      setDataToolsBusy(true);
-      google.script.run
-        .withSuccessHandler(function (res) {
-          setDataToolsBusy(false);
-          const count = (res && typeof res.count === 'number') ? res.count : 0;
-          const msg = `Sorted ${count} retired accounts from Oldest to Newest.`;
-          showDataToolsStatus(msg, true);
-          showSyncToast(msg);
-        })
-        .withFailureHandler(function (err) {
-          setDataToolsBusy(false);
-          showDataToolsStatus((err && err.message) || 'Failed to sort Retired MGMTs.', false);
-        })
-        .runSortRetiredMgmts();
     }
 
     function openClearDataModal() {
@@ -2917,7 +3365,7 @@
 
     function confirmClearUtilData() {
       closeClearDataModal();
-      closeDataToolsModal();
+      closeSettingsModal();
       document.getElementById('card-list').innerHTML =
         `<div style="text-align:center; padding:40px; color:#64748b; font-weight:600;">Clearing RMO Util Data...</div>`;
 
@@ -2934,13 +3382,39 @@
         .clearUtilDataRows();
     }
 
-    /* Settings Modal */
-    function openSettingsModal() {
+    /* Unified Settings Modal */
+    function switchSettingsTab(tabName) {
+      const isGeneral = tabName !== 'data';
+      const tabGeneral = document.getElementById('settings-tab-general');
+      const tabData = document.getElementById('settings-tab-data');
+      const paneGeneral = document.getElementById('settings-pane-general');
+      const paneData = document.getElementById('settings-pane-data');
+
+      if (tabGeneral) {
+        tabGeneral.classList.toggle('active', isGeneral);
+        tabGeneral.setAttribute('aria-selected', isGeneral ? 'true' : 'false');
+      }
+      if (tabData) {
+        tabData.classList.toggle('active', !isGeneral);
+        tabData.setAttribute('aria-selected', !isGeneral ? 'true' : 'false');
+      }
+      if (paneGeneral) paneGeneral.style.display = isGeneral ? 'block' : 'none';
+      if (paneData) paneData.style.display = isGeneral ? 'none' : 'block';
+    }
+
+    function openSettingsModal(initialTab) {
       const modal = document.getElementById('settings-modal');
       const input = document.getElementById('settings-db-url');
       const info = document.getElementById('settings-current-info');
       const errBox = document.getElementById('settings-error');
       const saveBtn = document.getElementById('btn-save-settings');
+
+      initDataCsvDropzone();
+      clearDataToolsStatus();
+      document.getElementById('data-csv-tip-box').classList.remove('open');
+      setDataToolsBusy(false);
+      applyThemePreference(getStoredThemePreference());
+      switchSettingsTab(initialTab === 'data' ? 'data' : 'general');
 
       errBox.style.display = 'none';
       errBox.innerText = '';
@@ -2976,6 +3450,7 @@
 
     function closeSettingsModal() {
       document.getElementById('settings-modal').classList.remove('open');
+      document.getElementById('data-csv-tip-box').classList.remove('open');
     }
 
     function saveSettings() {
